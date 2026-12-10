@@ -245,7 +245,15 @@ function linkForState({ embed = false, bar = false } = {}) {
 }
 
 // Typed values that no longer apply are dropped; the rules are in state.js.
-const pruneOverrides = () => pruneTyped(state.rows, state.overrides);
+// An editor or an opened table row for a product type that is gone closes too,
+// so it does not come back open when the type is added again.
+function pruneOverrides() {
+  pruneTyped(state.rows, state.overrides);
+  const inUse = new Set(state.rows.map((r) => r.category));
+  for (const cat of openSorts) if (!inUse.has(cat)) openSorts.delete(cat);
+  const cat = open?.key.split(':')[1];
+  if (cat && !inUse.has(cat)) open = null;
+}
 
 // ---------- The sentence ----------
 
@@ -925,6 +933,7 @@ let sortBy = { key: 'net', dir: -1 };
 // The order on screen. It stays put while someone types or edits in the table,
 // so a row never jumps away from under the cursor; it catches up when they leave.
 let order = [];
+let holdOrder = false;
 const openSorts = new Set();
 
 // The numbers that belong to one product type, as the method uses them now.
@@ -965,7 +974,9 @@ function renderSorts(res) {
 
   const data = sortData(res);
   const cats = data.map((d) => d.category);
-  const working = sortsTable.contains(document.activeElement);
+  // Safari does not focus a button on click, so a click in the table holds the
+  // order for the redraw it causes, as focus does elsewhere.
+  const working = sortsTable.contains(document.activeElement) || holdOrder;
   const same = order.length === cats.length && cats.every((c) => order.includes(c));
   if (!working || !same) order = orderRows(data, sortBy.key, sortBy.dir).map((d) => d.category);
   const byCat = new Map(data.map((d) => [d.category, d]));
@@ -975,7 +986,7 @@ function renderSorts(res) {
   const cols = [
     { key: 'name', label: 'Sort' },
     { key: 'count', label: isLoan() ? cap(loanWords().many) : 'Antal' },
-    { key: 'avoided', label: 'Undviket', unit: 'kg', opt: true },
+    { key: 'avoided', label: 'Undvikna utsläpp', unit: 'kg', opt: true },
     { key: 'costs', label: isRepair() ? 'Lagning, resor, drift' : 'Resor, drift', unit: 'kg', opt: true },
     { key: 'net', label: 'Netto', unit: 'kg' },
     { key: 'perItem', label: 'Per styck', unit: 'kg netto' },
@@ -1020,7 +1031,7 @@ function renderSorts(res) {
 
   redraw(sortsTable, `<thead><tr>${head}<th class="opt"><span class="visually-hidden">Andel av nettot</span></th><th><span class="visually-hidden">Ta bort</span></th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`);
 
-  $('persort-intro').textContent = `Alla tal i kilo koldioxidekvivalenter. Resor och drift delas mellan sorterna efter hur många besök och ${isLoan() ? loanWords().many : 'föremål'} var och en står för, så raderna blir tillsammans nettot. Ändra antalet direkt i tabellen, eller öppna en sort för att se och ändra dess egna tal.`;
+  $('persort-intro').textContent = `Alla tal i kilo koldioxidekvivalenter. Resor och drift delas mellan sorterna efter hur många besök och ${isLoan() ? loanWords().many : 'föremål'} var och en står för, så raderna blir tillsammans nettot, avrundat till hela kilo. Ändra antalet direkt i tabellen, eller öppna en sort för att se och ändra dess egna tal.`;
   const mixedCars = isLoan() && METHODS[state.method].libraryCarShare && counted().some((r) => r.category === 'bocker') && counted().some((r) => r.category !== 'bocker') && !Object.hasOwn(state.overrides, 'carPct');
   $('persort-note').textContent = mixedCars ? `Andelen bil är ett snitt för hela listan (${num(field('carPct').value)} %), så resorna för varje sort räknas med samma andel, också för böckerna.` : '';
 
@@ -1036,6 +1047,10 @@ function showSorts() {
   h.focus({ preventScroll: true });
 }
 
+sortsTable.addEventListener('click', () => {
+  holdOrder = true;
+  queueMicrotask(() => { holdOrder = false; });
+}, true);
 sortsTable.addEventListener('click', (e) => {
   const by = e.target.closest('[data-sort]');
   if (by) {
@@ -1141,11 +1156,13 @@ function spreadsheet() {
     [],
     ['Alla tal i kilo koldioxidekvivalenter. Resor och drift är delade mellan sorterna efter hur många besök och föremål var och en står för.'],
     [],
-    ['Tal i uträkningen', 'Värde', 'Typ', 'Ursprung'],
+    ['Tal i uträkningen', 'Värde', 'Enhet', 'Typ', 'Ursprung'],
     ...keys.map((key) => {
       const f = field(key);
       const { d, c } = spec(key);
-      return [d.label(c), d.chip(f.value), kindName(f.kind), sourceText(key)];
+      // The bare number, so Excel reads it as one: "1/9" would become a date
+      // and "50 %" a percentage.
+      return [d.label(c), decimal(f.value, 3), d.unit, kindName(f.kind), sourceText(key)];
     }),
     ...(state.transportOn ? [] : [['Resorna', 'räknas inte med']]),
     ...(state.opsOn ? [] : [['Driften', 'räknas inte med']]),
@@ -1163,7 +1180,7 @@ $('btn-csv').addEventListener('click', () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast('Kalkylarket är nedladdat');
+  toast('Tabellen är nedladdad');
 });
 
 // ---------- Interaction in the steps ----------
@@ -1259,7 +1276,7 @@ function plainText() {
   L.push(basisSentence(false));
   if (res.rows.length > 1) {
     const ranked = [...res.rows].sort((x, y) => y.net - x.net);
-    L.push(`Netto per sort: ${ranked.map((r) => `${catById[r.category].plural} ${mass(r.net)}`).join(', ')}. Resor och drift är delade efter besök och antal.`);
+    L.push(`Netto per sort: ${ranked.map((r) => `${catById[r.category].plural} ${kg(r.net)} kg`).join(', ')}. Resor och drift är delade efter besök och antal.`);
   }
   L.push('');
   const w = loanWords();

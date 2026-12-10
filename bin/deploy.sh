@@ -17,7 +17,7 @@ set -euo pipefail
 branch=main
 base=https://ccc.henricbarkman.se
 if [ "${1:-}" = "--preview" ]; then
-  name="${2:?usage: deploy.sh --preview <name>}"
+  name="${2:-}"
   [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,27}$ ]] || { echo "deploy: a preview name is lowercase letters, digits and dashes, at most 28" >&2; exit 2; }
   [ "$name" != main ] || { echo "deploy: main is production, not a preview" >&2; exit 2; }
   branch="$name"
@@ -37,6 +37,7 @@ grep -rlZ -- '?v=dev' "$out" | xargs -0 sed -i "s/?v=dev/?v=$v/g"
 # The scripts and the stylesheet, for the page's own refetch and for the check
 # below. vendor/ is left out: it loads only when a spreadsheet is read.
 mapfile -t assets < <(cd "$out" && find . -path ./vendor -prune -o -type f \( -name '*.js' -o -name '*.css' \) -print | sed 's#^\./##' | sort)
+[ "${#assets[@]}" -gt 0 ] || { echo "deploy: found no scripts to stamp in $out" >&2; exit 1; }
 list="$(for a in "${assets[@]}"; do printf '"%s?v=%s",' "$a" "$v"; done)"
 grep -q 'var CCC_ASSETS = \[\];' "$out/index.html" || { echo "deploy: index.html has no CCC_ASSETS list to fill in" >&2; exit 1; }
 sed -i "s#var CCC_ASSETS = \[\];#var CCC_ASSETS = [${list%,}];#" "$out/index.html"
