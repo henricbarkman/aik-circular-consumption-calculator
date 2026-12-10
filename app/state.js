@@ -55,27 +55,49 @@ export function methodFromLink(how, methods, current) {
   return Object.hasOwn(methods, how ?? '') ? how : current;
 }
 
+/** The input variants on the preview, while Henric chooses between them. */
+export const VARIANTS = ['a', '1', '2', '3', '4'];
+
 /**
- * Which layout for many product types the link asks for (vy=a|b|c), 'a' when
- * none. A: the whole sentence, the table under the chart. B: a short sentence
- * from MANY types, the table under the chart. C: a short sentence, the table
- * right under it. The inline script in index.html applies the same rule.
+ * Which input variant the link asks for (vy=1..4), 'a' when none. A: the whole
+ * sentence, as on the live page. 1: the sentence with each product type as a
+ * small token. 2: a summing sentence over an editable list. 3: a summing
+ * sentence over a text box and a file box side by side. 4: a summing sentence
+ * over a grid of tiles. The inline script in index.html applies the same rule.
  * @param {string} search  location.search
  */
 export function variantFromLink(search) {
   const v = new URLSearchParams(search).get('vy');
-  return v === 'b' || v === 'c' ? v : 'a';
+  return VARIANTS.includes(v ?? '') ? v : 'a';
 }
 
-/** From this many product types the short sentence replaces the long one. */
-export const MANY = 4;
+/**
+ * Whether the sentence names the product types one by one (a and 1), or sums
+ * them up over a list, a text box or tiles of its own (2, 3, 4).
+ * @param {string} variant
+ */
+export function summingSentence(variant) {
+  return variant === '2' || variant === '3' || variant === '4';
+}
 
 /**
- * Whether the sentence names the product types one by one, or sums them up and
- * leaves them to the table.
- * @param {'a'|'b'|'c'} variant
- * @param {number} types  product types in the sentence, counted or not
+ * The list as text for the text box in variant 3: one product type per line,
+ * name and count, the way the list reader reads it back. Rows without a count
+ * are left out: they have nothing to say yet.
+ * @param {{category: string, count: number|null}[]} rows
+ * @param {Record<string, {plural: string}>} catById
  */
-export function shortSentence(variant, types) {
-  return variant !== 'a' && types >= MANY;
+export function rowsAsText(rows, catById) {
+  return counted(rows).map((r) => `${catById[r.category].plural} ${r.count}`).join('\n');
+}
+
+/**
+ * Whether two lists hold the same product types with the same counts, in order.
+ * @param {{category: string, count: number|null}[]} a
+ * @param {{category: string, count: number|null}[]} b
+ */
+export function sameRows(a, b) {
+  const x = counted(a);
+  const y = counted(b);
+  return x.length === y.length && x.every((r, i) => r.category === y[i].category && r.count === y[i].count);
 }

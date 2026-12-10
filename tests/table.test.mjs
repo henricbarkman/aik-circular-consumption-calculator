@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { csvText, decimal, orderRows } from '../app/table.js';
-import { variantFromLink, shortSentence, MANY } from '../app/state.js';
+import { variantFromLink, summingSentence, rowsAsText, sameRows } from '../app/state.js';
+import { parseList } from '../app/list.js';
+import { CATEGORIES } from '../app/factors.js';
 
 test('numbers for a Swedish spreadsheet: decimal comma, no grouping, no -0', () => {
   assert.equal(decimal(1234.56), '1234,6');
@@ -40,13 +42,21 @@ test('rows order by a column, blank rows last, ties in list order', () => {
   assert.equal(rows[0].name, 'kläder');
 });
 
-test('layouts for many product types: a by default, the short sentence from MANY in b and c', () => {
+test('input variants: a by default, 1 to 4 on the preview, summing in 2, 3 and 4', () => {
   assert.equal(variantFromLink(''), 'a');
-  assert.equal(variantFromLink('?vy=b'), 'b');
-  assert.equal(variantFromLink('?vy=c&rader=klader.1'), 'c');
-  assert.equal(variantFromLink('?vy=x'), 'a');
-  assert.equal(shortSentence('a', 20), false);
-  assert.equal(shortSentence('b', MANY - 1), false);
-  assert.equal(shortSentence('b', MANY), true);
-  assert.equal(shortSentence('c', MANY), true);
+  assert.equal(variantFromLink('?vy=1'), '1');
+  assert.equal(variantFromLink('?vy=4&rader=klader.1'), '4');
+  assert.equal(variantFromLink('?vy=b'), 'a');
+  assert.equal(variantFromLink('?vy=5'), 'a');
+  assert.deepEqual(['a', '1', '2', '3', '4'].map(summingSentence), [false, false, true, true, true]);
+});
+
+test('the text box in variant 3 reads back as the rows it was written from', () => {
+  const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+  const rows = CATEGORIES.map((c, i) => ({ category: c.id, count: (i + 1) * 37 }));
+  const text = rowsAsText([...rows, { category: 'klader', count: null }], catById);
+  assert.equal(text.split('\n').length, CATEGORIES.length);
+  assert.ok(sameRows(parseList(text).rows, rows));
+  assert.ok(!sameRows(rows.slice(1), rows));
+  assert.ok(sameRows([...rows, { category: 'x', count: null }], rows));
 });

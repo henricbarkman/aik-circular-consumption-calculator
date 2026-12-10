@@ -84,8 +84,6 @@ a:hover { color: var(--ink); }
   grid-template-areas: 'ask' 'side' 'flow' 'sorts' 'steps';
   padding-top: clamp(2rem, 8vh, 6rem);
 }
-/* Layout C: the table per product type right under the question. */
-.vy-c .workspace { grid-template-areas: 'ask' 'side' 'sorts' 'flow' 'steps'; }
 .ask { grid-area: ask; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
 .result { grid-area: side; }
 .flow { grid-area: flow; }
@@ -100,7 +98,6 @@ a:hover { color: var(--ink); }
     grid-template-areas: 'ask side' 'flow side' 'sorts side' 'steps side';
     column-gap: clamp(3rem, 5vw, 5rem);
   }
-  .vy-c .workspace { grid-template-areas: 'ask side' 'sorts side' 'flow side' 'steps side'; }
   .result { grid-row: 1 / span 4; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
   .ask h1 { font-size: clamp(2.1rem, 3.2vw, 3.3rem); max-width: none; }
   .ask { padding-bottom: 3rem; }
@@ -151,6 +148,8 @@ select.slot option { font: 400 1rem/1.4 var(--font-body); letter-spacing: 0; }
 input.slot { cursor: text; -moz-appearance: textfield; }
 
 .row-slot { white-space: nowrap; }
+/* The full stop stays with the method, never alone on a line. */
+.method-slot { white-space: nowrap; }
 .row-remove {
   font: 400 0.45em/1 var(--font-body);
   vertical-align: 0.5em;
@@ -309,8 +308,6 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .flow { padding-top: clamp(3rem, 8vh, 5rem); }
 @media (min-width: 64rem) {
   .flow { padding-top: 0; }
-  .vy-c .flow { padding-top: clamp(3.5rem, 9vh, 6rem); }
-  .vy-c .persort { padding-top: 0; }
 }
 .flow h2, .persort h2, .steps h2, .sources h2, .method h2 {
   font-family: var(--font-display);
@@ -552,7 +549,9 @@ details.why p { margin-top: 0.5rem; }
 
 .sources, .method { padding-top: clamp(3.5rem, 9vh, 6rem); }
 .sources p.lead, .method p { margin-top: 0.6rem; max-width: var(--measure); color: var(--ink-mid); }
-.table-scroll { overflow-x: auto; margin-top: 1.5rem; }
+/* Positioned, so a visually hidden label inside stays in the scrolling box
+   instead of widening the whole page on a phone. */
+.table-scroll { overflow-x: auto; margin-top: 1.5rem; position: relative; }
 table { border-collapse: collapse; width: 100%; min-width: 40rem; font-size: 0.95rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid #E6E3EC; }
 th { font-weight: 600; color: var(--ink-light); font-size: 0.88rem; }
@@ -623,3 +622,175 @@ footer.site p + p { margin-top: 0.5rem; }
 @media (forced-colors: active) {
   .chip, .editor { border: 1px solid CanvasText; }
 }
+
+/* ---------- The sentence on a narrow screen (A) ---------- */
+
+/* A long product name and its × may not run past the edge: on a phone a row
+   breaks inside itself rather than out of the screen. */
+@media (max-width: 40rem) {
+  .row-slot { white-space: normal; }
+}
+
+/* ---------- Input variants on the preview (?vy=1..4) ---------- */
+
+/* The sum in variants 2-4: read, not typed. The same mint mark as a filled
+   slot, so the sentence still looks like one, without being a field. */
+.sum-read {
+  padding: 0 0.08em;
+  background: linear-gradient(to top, var(--mint-light) 0.28em, transparent 0.28em);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.vy-2 .ask-list, .vy-3 .ask-list, .vy-4 .ask-list { display: none; }
+.entry[hidden] { display: none; }
+.entry { margin-top: clamp(1.5rem, 3vh, 2.25rem); }
+.entry ul { list-style: none; }
+.entry .row-remove {
+  font: 400 0.85rem/1 var(--font-body);
+  vertical-align: middle; margin: 0; width: 28px; height: 28px;
+}
+.entry .row-remove[hidden] { visibility: hidden; display: inline-block; }
+
+/* 1: the sentence stays; each product type is a token half its size, with the
+   × inside, so twelve of them read as one block of the sentence. */
+.ask h1.is-tokens { max-width: 24ch; }
+.tok {
+  display: inline-flex; align-items: center; flex-wrap: nowrap;
+  max-width: 100%;
+  font-size: 0.5em; line-height: 1.2; letter-spacing: -0.01em;
+  margin: 0 0.25em 0.35em 0;
+  padding: 0.22em 0.35em 0.22em 0.75em;
+  background: var(--mint-faint);
+  border: 1.5px solid var(--mint-light);
+  border-radius: 999px;
+  vertical-align: 0.3em;
+}
+.tok:focus-within { border-color: var(--mint-text); }
+.tok .slot { background-image: none; padding: 0; min-width: 0; }
+.tok select.slot {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231A1A2E' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 0.5em auto; background-position: right 0.05em center;
+  font-weight: 600; text-overflow: ellipsis;
+}
+.tok input.slot { font-weight: 700; }
+.tok input.slot:hover, .tok select.slot:hover { text-decoration: underline; text-decoration-color: var(--mint); text-decoration-thickness: 0.12em; }
+.tok-gap { white-space: pre; }
+.tok .row-remove { font-size: 0.62em; vertical-align: middle; margin-left: 0.4em; width: max(2em, 26px); height: max(2em, 26px); border-color: transparent; }
+.tok .row-remove:hover { border-color: var(--ink); }
+.is-tokens .slot-add { font-size: 0.5em; font-weight: 600; vertical-align: 0.3em; margin: 0 0.4em 0.35em 0; padding: 0.22em 0.8em; border: 1.5px dashed var(--lavender); border-radius: 999px; text-decoration: none; }
+.is-tokens .slot-add:hover { background: var(--lavender-faint); }
+/* One product type: the token is most of the sentence, so it gets more of its size. */
+.is-tokens .tok:only-child { font-size: 0.72em; }
+/* On a computer the sentence is set larger, so the tokens are a smaller part of it. */
+@media (min-width: 64rem) {
+  .ask h1.is-tokens { max-width: none; line-height: 1.3; }
+  .tok, .is-tokens .slot-add { font-size: 0.4em; }
+  .is-tokens .tok:only-child { font-size: 0.5em; }
+}
+
+/* 2: the sentence sums up; a ledger under it, in as many columns as fit. */
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  column-gap: 2.5rem;
+  max-width: 52rem;
+  border-top: 1.5px solid var(--ink);
+}
+.ledger-row {
+  display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 28px; align-items: center; gap: 0.7rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #E6E3EC;
+}
+.ledger-n, .tile-n {
+  font-family: var(--font-display); font-weight: 600; color: var(--ink);
+  font-variant-numeric: tabular-nums; text-align: right;
+  border: 0; border-radius: 0; cursor: text; width: 100%;
+  background: linear-gradient(to top, var(--mint-light) 0.25em, transparent 0.25em);
+  -moz-appearance: textfield; appearance: textfield;
+}
+.ledger-n { font-size: 1.2rem; padding: 0.05rem 0.15rem; }
+.ledger-n:hover, .tile-n:hover { background-image: linear-gradient(to top, var(--mint) 0.25em, transparent 0.25em); }
+.ledger-n::-webkit-inner-spin-button, .ledger-n::-webkit-outer-spin-button,
+.tile-n::-webkit-inner-spin-button, .tile-n::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ledger-n::placeholder, .tile-n::placeholder { color: var(--lavender-text); font-weight: 400; }
+.ledger-sort, .tile-sort {
+  font: inherit; color: var(--ink); min-width: 0; width: 100%;
+  border: 0; background: transparent; cursor: pointer; padding: 0.2rem 1.2rem 0.2rem 0;
+  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235E5E73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.2rem center; background-size: 0.6rem auto;
+}
+.ledger-sort:hover, .tile-sort:hover { color: var(--lavender-text); }
+.entry-foot { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; font-size: 0.95rem; color: var(--ink-light); }
+.entry-foot p { max-width: var(--measure); }
+.entry-foot a { font-weight: 600; }
+
+/* 3: the sentence sums up; two equal ways in, side by side. */
+.paths { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
+@media (min-width: 44rem) { .paths { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+.path { border-radius: 12px; padding: 1.1rem 1.2rem 1.2rem; display: grid; gap: 0.55rem; align-content: start; }
+.path--type { background: #fff; border: 1.5px solid #E6E3EC; }
+.path--type:focus-within { border-color: var(--ink); }
+.path--file { border: 1.5px dashed var(--lavender); background: transparent; justify-items: start; }
+.ask.is-dropping .path--file { background: var(--lavender-faint); border-color: var(--lavender-text); }
+.vy-3 .ask.is-dropping { outline: 0; }
+.path-h { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--ink); }
+.path-help { font-size: 0.9rem; color: var(--ink-light); }
+.path-help a { font-weight: 600; }
+.path textarea {
+  font: 1rem/1.6 var(--font-body); color: var(--ink); font-variant-numeric: tabular-nums;
+  width: 100%; resize: vertical; padding: 0.55rem 0.7rem;
+  border: 1.5px solid #C9C6D3; border-radius: 8px; background: var(--paper);
+}
+.path textarea:focus-visible { outline: none; border-color: var(--ink); }
+.path-read { font-size: 0.9rem; color: var(--mint-text); font-weight: 600; }
+.path-left { display: block; margin-top: 0.2rem; color: var(--ink-mid); font-weight: 400; }
+.path--file .btn { color: var(--paper); background: var(--ink); border-color: var(--ink); margin: 0.2rem 0; }
+.path--file .btn:hover { background: var(--lavender-text); border-color: var(--lavender-text); }
+
+/* 4: the sentence sums up; one tile per product type, the count large, like a
+   tally board, with adding and reading in a list as the last two tiles. */
+.tiles { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); max-width: 54rem; }
+@media (max-width: 30rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile {
+  position: relative;
+  display: grid; align-content: end; gap: 0.15rem;
+  min-height: 5.4rem;
+  padding: 0.7rem 0.8rem 0.6rem;
+  background: #fff; border: 1.5px solid #E6E3EC; border-radius: 12px;
+}
+.tile:focus-within { border-color: var(--ink); }
+.tile-n { font-size: clamp(1.5rem, 2.4vw, 1.9rem); font-weight: 700; text-align: left; padding: 0 0.1rem; letter-spacing: -0.02em; width: calc(100% - 1.6rem); }
+.tile-sort { font-size: 0.92rem; color: var(--ink-mid); }
+.tile .row-remove { position: absolute; top: 0.35rem; right: 0.35rem; border-color: transparent; }
+.tile .row-remove:hover { border-color: var(--ink); }
+.tile--add, .tile--file { background: transparent; border: 1.5px dashed var(--lavender); align-content: center; justify-items: start; }
+.tile--add:hover, .tile--file:hover { background: var(--lavender-faint); }
+.tile-add-sel {
+  font: inherit; font-weight: 600; color: var(--lavender-text);
+  background: transparent; border: 0; width: 100%; cursor: pointer; padding: 0.3rem 0;
+  appearance: none; -webkit-appearance: none;
+}
+.tile-file { font: inherit; font-weight: 600; color: var(--lavender-text); background: none; border: 0; padding: 0.3rem 0; cursor: pointer; text-align: left; }
+.tile--file span { font-size: 0.85rem; color: var(--ink-light); }
+.tile--file a { font-weight: 600; }
+.ask.is-dropping .tile--file { background: var(--lavender-faint); }
+
+/* ---------- The table: a count that is not the one it came with ---------- */
+
+.sorts td.num .was {
+  display: block; margin: 0.1rem 0 0 auto;
+  font: 400 0.78rem/1.2 var(--font-body); color: var(--lavender-text);
+  background: none; border: 0; padding: 0; text-align: right;
+}
+.sorts td.num button.was { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.sorts td.num button.was:hover { color: var(--ink); }
+
+/* ---------- The message with Ångra ---------- */
+
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 0.9rem; padding-right: 0.5rem; }
+.toast-action {
+  font: inherit; font-weight: 700; color: var(--mint);
+  background: none; border: 1.5px solid var(--mint); border-radius: 999px;
+  padding: 0.2rem 0.8rem; cursor: pointer;
+}
+.toast-action:hover { background: var(--mint); color: var(--ink); }

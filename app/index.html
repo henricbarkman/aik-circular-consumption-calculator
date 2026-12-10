@@ -47,9 +47,9 @@
     if (new URLSearchParams(location.search).get('inbaddad') === '1') {
       document.documentElement.classList.add('is-embed');
     }
-    // Which of the layouts for many product types to show (vy=a|b|c, the rule
-    // in state.js), set before drawing for the same reason.
-    document.documentElement.classList.add('vy-' + ({ b: 'b', c: 'c' }[new URLSearchParams(location.search).get('vy')] || 'a'));
+    // Which input variant to show (vy=1..4 on the preview, the rule in
+    // state.js), set before drawing for the same reason.
+    document.documentElement.classList.add('vy-' + ({ 1: '1', 2: '2', 3: '3', 4: '4' }[new URLSearchParams(location.search).get('vy')] || 'a'));
   </script>
 </head>
 <body>
@@ -63,8 +63,9 @@
     <section class="ask" aria-label="Vad vill du räkna på?">
       <h1 id="ask-h1" class="needs-calc">
         Hos oss har <span id="sentence-rows"></span><button type="button" class="slot-add" id="btn-add-row" aria-label="Lägg till en sorts produkt"><span aria-hidden="true">+</span>&#8201;fler</button>
-        <label class="visually-hidden" for="in-method">Hur produkterna har cirkulerat</label><select class="slot" id="in-method"></select>.
+        <span class="method-slot"><label class="visually-hidden" for="in-method">Hur produkterna har cirkulerat</label><select class="slot" id="in-method"></select>.</span>
       </h1>
+      <div class="entry needs-calc" id="entry" hidden></div>
       <p class="ask-note needs-calc" id="method-note" hidden></p>
       <p class="load-error">Uträkningen kunde inte starta. Ladda om sidan.</p>
       <p class="load-healing">Sidan uppdaterades nyss. Hämtar den nya versionen…</p>

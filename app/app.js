@@ -3,7 +3,7 @@
 import { CATEGORIES, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
-import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, variantFromLink, shortSentence } from './state.js?v=dev';
+import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, variantFromLink, summingSentence, rowsAsText, sameRows } from './state.js?v=dev';
 import { csvText, decimal, orderRows } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
@@ -227,8 +227,8 @@ const plain = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(12).replace(/\
 // Embedded on another site (inbaddad=1). Only the address bar keeps the flag, so
 // a reload stays embedded; copied links and the link to the full page drop it.
 const embedded = embedFromLink(location.search);
-// The layout for many product types, while Henric chooses between them. Like the
-// embed flag it stays in the address bar only, never in a copied link.
+// The input variant, while Henric chooses between them. Like the embed flag it
+// stays in the address bar only, never in a copied link.
 const variant = variantFromLink(location.search);
 
 function linkForState({ embed = false, bar = false } = {}) {
@@ -255,59 +255,179 @@ function pruneOverrides() {
   if (cat && !inUse.has(cat)) open = null;
 }
 
-// ---------- The sentence ----------
+// ---------- The sentence, and what the variants put under it ----------
 
 const sentence = $('sentence-rows');
 const inMethod = $('in-method');
 const addBtn = $('btn-add-row');
+const entry = $('entry');
+const askEl = document.querySelector('.ask');
+const templateUrl = URL.createObjectURL(new Blob([templateCsv(CATEGORIES)], { type: 'text/csv;charset=utf-8' }));
+
+// The counts as they came, from the link or from a file. The table shows a
+// count that differs from it, so a number changed by mistake can be seen and
+// put back.
+let baseline = new Map();
+const setBaseline = () => { baseline = new Map(counted().map((r) => [r.category, r.count])); };
 
 function optionsFor(rowIndex) {
   const taken = new Set(state.rows.filter((_, i) => i !== rowIndex).map((r) => r.category));
   return CATEGORIES.filter((c) => !taken.has(c.id))
     .map((c) => `<option value="${c.id}"${c.id === state.rows[rowIndex].category ? ' selected' : ''}>${c.plural}</option>`).join('');
 }
+const leftOptions = (first) => `<option value="">${first}</option>${CATEGORIES.filter((c) => !state.rows.some((r) => r.category === c.id)).map((c) => `<option value="${c.id}">${c.plural}</option>`).join('')}`;
+const allTaken = () => state.rows.length >= CATEGORIES.length;
 
-// With many product types (vy b and c) the sentence sums them up, and the table
-// per product type is where they are read and changed.
-const isShort = () => shortSentence(variant, state.rows.length);
+// Variants 2, 3 and 4 sum the product types up in the sentence, and give them
+// a place of their own under it.
+const summing = summingSentence(variant);
 
 function summaryText() {
-  const total = counted().reduce((a, r) => a + r.count, 0);
+  const rows = counted();
+  if (!rows.length) return 'inga produkter än';
+  if (rows.length === 1) return `${rows[0].count.toLocaleString('sv-SE')} ${catById[rows[0].category].plural}`;
+  const total = rows.reduce((a, r) => a + r.count, 0);
   // "i 12 sorter" holds together when the headline wraps.
-  return `${total.toLocaleString('sv-SE')} produkter i\u00a0${state.rows.length}\u00a0sorter`;
+  return `${total.toLocaleString('sv-SE')} produkter i ${rows.length} sorter`;
 }
+
+const removeBtn = (i, c) => `<button type="button" class="row-remove" data-remove="${i}" aria-label="Ta bort ${c.plural}"${canRemove(i) ? '' : ' hidden'}>×</button>`;
+const countIn = (i, c, cls) => `<input class="${cls}" type="number" inputmode="numeric" min="1" step="1" data-row="${i}" aria-label="Antal ${c.plural}" placeholder="antal" value="${state.rows[i].count ?? ''}">`;
+const sortSel = (i, cls) => `<select class="${cls}" data-row="${i}" aria-label="${state.rows.length > 1 ? `Sort ${i + 1} av ${state.rows.length}` : 'Vilken sorts produkt'}">${optionsFor(i)}</select>`;
 
 function fillSentence() {
   const n = state.rows.length;
-  if (isShort()) {
-    sentence.innerHTML = `<button type="button" class="slot-sum" id="btn-sorts" aria-describedby="persort-h"><span>${summaryText()}</span></button>`;
-    inMethod.innerHTML = Object.values(METHODS).map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
-    inMethod.value = state.method;
-    $('ask-h1').classList.remove('is-list');
-    addBtn.hidden = true;
-    sizeSlots();
-    return;
-  }
-  sentence.innerHTML = state.rows.map((row, i) => {
-    const sep = i === 0 ? '' : i === n - 1 ? ' och ' : ', ';
-    const c = catById[row.category];
-    const remove = n > 1 ? `<button type="button" class="row-remove" data-remove="${i}" aria-label="Ta bort ${c.plural}">×</button>` : '';
-    const which = n > 1 ? `Sort ${i + 1} av ${n}` : 'Vilken sorts produkt';
-    return `${sep}<span class="row-slot"><input class="slot" type="number" inputmode="numeric" min="1" step="1" data-row="${i}" aria-label="Antal ${c.plural}" placeholder="antal" value="${row.count ?? ''}"> <select class="slot" data-row="${i}" aria-label="${which}">${optionsFor(i)}</select>${remove}</span>`;
-  }).join('');
   inMethod.innerHTML = Object.values(METHODS).map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
   inMethod.value = state.method;
-  $('ask-h1').classList.toggle('is-list', n > 1);
-  addBtn.hidden = n >= CATEGORIES.length;
-  updateRemovable();
+  const h1 = $('ask-h1');
+  if (summing) {
+    sentence.innerHTML = `<span class="sum-read">${summaryText()}</span>`;
+    h1.classList.remove('is-list');
+    addBtn.hidden = true;
+    fillEntry();
+  } else if (variant === '1') {
+    // Each product type a token, smaller than the sentence it sits in.
+    sentence.innerHTML = state.rows.map((row, i) => {
+      const c = catById[row.category];
+      return `<span class="tok">${countIn(i, c, 'slot tok-n')}<span class="tok-gap"> </span>${sortSel(i, 'slot tok-sort')}${n > 1 ? removeBtn(i, c) : ''}</span>`;
+    }).join('');
+    h1.classList.add('is-tokens');
+    addBtn.hidden = allTaken();
+  } else {
+    sentence.innerHTML = state.rows.map((row, i) => {
+      const sep = i === 0 ? '' : i === n - 1 ? ' och ' : ', ';
+      const c = catById[row.category];
+      return `${sep}<span class="row-slot">${countIn(i, c, 'slot')} ${sortSel(i, 'slot')}${n > 1 ? removeBtn(i, c) : ''}</span>`;
+    }).join('');
+    h1.classList.toggle('is-list', n > 1);
+    addBtn.hidden = allTaken();
+  }
   sizeSlots();
 }
+
+// ---------- Variant 2: a list, 3: a text box and a file box, 4: tiles ----------
+
+const pickFile = '<button type="button" class="linkbtn" data-pick>Läs in en lista</button>';
+const template = (text = 'hämta en mall') => `<a href="${templateUrl}" download="ccc-mall.csv">${text}</a>`;
+
+function fillEntry() {
+  entry.hidden = false;
+  if (variant === '3') return fillPaths();
+  const rows = state.rows.map((row, i) => {
+    const c = catById[row.category];
+    if (variant === '2') return `<li class="ledger-row">${countIn(i, c, 'ledger-n')}${sortSel(i, 'ledger-sort')}${state.rows.length > 1 ? removeBtn(i, c) : '<span></span>'}</li>`;
+    return `<li class="tile">${countIn(i, c, 'tile-n')}${sortSel(i, 'tile-sort')}${state.rows.length > 1 ? removeBtn(i, c) : ''}</li>`;
+  }).join('');
+  const add = allTaken() ? '' : `<label class="visually-hidden" for="entry-add">Lägg till en sort</label><select id="entry-add" class="${variant === '2' ? 'sorts-add' : 'tile-add-sel'}" data-add>${leftOptions('+ Lägg till en sort')}</select>`;
+  entry.innerHTML = variant === '2'
+    ? `<ul class="ledger" aria-label="Produkterna">${rows}</ul>
+       <div class="entry-foot">${add}<p>Många sorter? ${pickFile} (Excel eller CSV med sort och antal per rad) eller ${template()}.</p></div>`
+    : `<ul class="tiles" aria-label="Produkterna">${rows}${add ? `<li class="tile tile--add">${add}</li>` : ''}<li class="tile tile--file"><button type="button" class="tile-file" data-pick>Läs in en lista</button><span>Excel eller CSV, ${template()}</span></li></ul>`;
+}
+
+function fillPaths() {
+  if (!entry.querySelector('#in-text')) {
+    entry.innerHTML = `<div class="paths">
+      <div class="path path--type">
+        <label class="path-h" for="in-text">Skriv eller klistra in</label>
+        <p class="path-help" id="in-text-help">En sort per rad och antalet efter, till exempel <i>kläder 1200</i>. Två kolumner kopierade ur Excel går också bra.</p>
+        <textarea id="in-text" spellcheck="false" autocomplete="off" aria-describedby="in-text-help in-text-read"></textarea>
+        <p class="path-read" id="in-text-read" aria-live="polite"></p>
+      </div>
+      <div class="path path--file">
+        <p class="path-h">Läs in en fil</p>
+        <p class="path-help">Excel, LibreOffice eller CSV, med sort och antal per rad. Rader med samma sort läggs ihop.</p>
+        <button type="button" class="btn btn--solid" data-pick>Välj en fil</button>
+        <p class="path-help">Eller släpp filen här. ${template('Hämta en mall')} att fylla i.</p>
+      </div>
+    </div>`;
+  }
+  syncText();
+}
+
+// The text box follows the rows, except while someone is writing in it, and
+// except when what it says already reads as the rows: then their own way of
+// writing it stays, unknown lines and all.
+function syncText() {
+  const box = $('in-text');
+  if (!box) return;
+  if (document.activeElement !== box && !sameRows(parseList(box.value, MAX_COUNT).rows, state.rows)) box.value = rowsAsText(state.rows, catById);
+  box.rows = Math.min(14, Math.max(4, box.value.split('\n').length + 1));
+  readBack(parseList(box.value, MAX_COUNT));
+}
+
+function readBack({ rows, lines }) {
+  const out = $('in-text-read');
+  if (!out) return;
+  const left = lines.filter((l) => l.reason !== 'ok');
+  const sum = rows.reduce((a, r) => a + r.count, 0);
+  const said = rows.length ? `Räknas som ${sum.toLocaleString('sv-SE')} ${rows.length === 1 ? catById[rows[0].category].plural : `produkter i ${rows.length} sorter`}.` : 'Skriv minst en rad med sort och antal.';
+  const why = (l) => (l.reason === 'unknown' ? 'sorten finns inte i verktyget' : l.reason === 'nocount' ? 'inget antal' : l.reason === 'ambiguous' ? 'passar flera sorter' : 'går inte att läsa');
+  out.innerHTML = `${said}${left.length ? ` <span class="path-left">Inte med: ${left.slice(0, 5).map((l) => `<i>${esc(l.name || '(tom)')}</i>, ${why(l)}`).join('; ')}${left.length > 5 ? ` och ${left.length - 5} till` : ''}.</span>` : ''}`;
+}
+
+let textTimer;
+entry.addEventListener('input', (e) => {
+  if (e.target.id !== 'in-text') return;
+  const box = e.target;
+  box.rows = Math.min(14, Math.max(4, box.value.split('\n').length + 1));
+  clearTimeout(textTimer);
+  textTimer = setTimeout(() => commitText(box), 250);
+});
+// Leaving the box commits what it says at once, before the box is made to
+// follow the rows: a paste followed by a quick tap elsewhere must not be lost.
+entry.addEventListener('focusout', (e) => {
+  if (e.target.id !== 'in-text') return;
+  clearTimeout(textTimer);
+  commitText(e.target);
+  setTimeout(syncText);
+});
+
+function commitText(box) {
+  const parsed = parseList(box.value, MAX_COUNT);
+  readBack(parsed);
+  if (!parsed.rows.length || sameRows(parsed.rows, state.rows)) return;
+  dismissUndo();
+  state.rows = parsed.rows;
+  pruneOverrides(); fillSentence(); render();
+}
+entry.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-add]')) return;
+  const cat = e.target.value;
+  if (!cat || state.rows.some((r) => r.category === cat)) return;
+  // No made-up count: the new row counts once someone types how many.
+  state.rows.push({ category: cat, count: null });
+  fillSentence(); render();
+  entry.querySelector(`input[data-row="${state.rows.length - 1}"]`)?.focus();
+});
+
+// ---------- Typing in the rows, wherever they are drawn ----------
 
 // The last row with a count cannot be removed while a blank row is left, so
 // there is always something to calculate. Typing a count changes that without
 // redrawing the sentence, so this runs on both.
 function updateRemovable() {
-  for (const b of sentence.querySelectorAll('[data-remove]')) b.hidden = !canRemove(Number(b.dataset.remove));
+  for (const b of askEl.querySelectorAll('[data-remove]')) b.hidden = !canRemove(Number(b.dataset.remove));
 }
 
 const measureCtx = document.createElement('canvas').getContext('2d');
@@ -325,16 +445,16 @@ function sizeSlots() {
   }
 }
 
-// A count changed somewhere else, in the table: show it in the sentence too,
-// except in the field being typed in.
+// A count changed somewhere else, in the table: show it here too, except in the
+// field being typed in.
 function syncSentence() {
-  if (isShort()) {
-    const b = $('btn-sorts')?.firstElementChild;
-    if (b) b.textContent = summaryText();
-    return;
+  if (summing) {
+    const read = sentence.querySelector('.sum-read');
+    if (read) read.textContent = summaryText();
+    if (variant === '3') { syncText(); return; }
   }
   let moved = false;
-  for (const el of sentence.querySelectorAll('input[data-row]')) {
+  for (const el of askEl.querySelectorAll('input[data-row]')) {
     const want = String(state.rows[Number(el.dataset.row)]?.count ?? '');
     if (el !== document.activeElement && el.value !== want) { el.value = want; moved = true; }
   }
@@ -345,14 +465,14 @@ function syncSentence() {
 // row has a count too, so there is always something to calculate.
 const canRemove = (i) => state.rows.length > 1 && (state.rows[i].count == null || counted().length > 1);
 
-sentence.addEventListener('input', (e) => {
+askEl.addEventListener('input', (e) => {
   const i = Number(e.target.dataset.row);
   if (e.target.tagName !== 'INPUT' || !state.rows[i]) return;
   const n = parseCount(e.target.value);
   if (n) { state.rows[i].count = n; updateRemovable(); render(); }
   sizeSlots();
 });
-sentence.addEventListener('change', (e) => {
+askEl.addEventListener('change', (e) => {
   const i = Number(e.target.dataset.row);
   if (!state.rows[i]) return;
   // Leaving a blank or half-typed count shows the number the calculation uses.
@@ -360,15 +480,18 @@ sentence.addEventListener('change', (e) => {
   if (e.target.tagName !== 'SELECT') return;
   state.rows[i].category = e.target.value;
   pruneOverrides(); fillSentence(); render();
-  sentence.querySelector(`select[data-row="${i}"]`)?.focus();
+  askEl.querySelector(`select[data-row="${i}"]`)?.focus();
 });
-sentence.addEventListener('click', (e) => {
-  if (e.target.closest('#btn-sorts')) return showSorts();
+askEl.addEventListener('click', (e) => {
+  if (e.target.closest('[data-pick]')) { $('in-list').click(); return; }
   const b = e.target.closest('[data-remove]');
   if (!b) return;
-  state.rows.splice(Number(b.dataset.remove), 1);
-  pruneOverrides(); fillSentence(); render();
-  addBtn.focus();
+  const i = Number(b.dataset.remove);
+  if (!removeRow(i)) return;
+  // Focus stays with the rows: on adding a product type, or on the row that
+  // took the removed one's place.
+  const next = askEl.querySelector(`input[data-row="${Math.min(i, state.rows.length - 1)}"]`);
+  (!addBtn.hidden ? addBtn : entry.querySelector('[data-add]') ?? next)?.focus();
 });
 addBtn.addEventListener('click', () => {
   const taken = new Set(state.rows.map((r) => r.category));
@@ -379,6 +502,33 @@ addBtn.addEventListener('click', () => {
   fillSentence(); render();
   sentence.querySelector(`select[data-row="${state.rows.length - 1}"]`)?.focus();
 });
+
+// Removing a product type can be undone for a while: the row comes back where
+// it was, with its count and the numbers typed for it.
+function removeRow(i) {
+  if (!state.rows[i] || !canRemove(i)) return false;
+  const row = { ...state.rows[i] };
+  const cat = row.category;
+  const before = { ...state.overrides };
+  state.rows.splice(i, 1);
+  openSorts.delete(cat);
+  if (open?.key.endsWith(`:${cat}`)) open = null;
+  pruneOverrides(); fillSentence(); render();
+  toast(`${cap(catById[cat].plural)} togs bort`, {
+    label: 'Ångra',
+    run: () => {
+      if (state.rows.some((r) => r.category === cat)) return;
+      state.rows.splice(Math.min(i, state.rows.length), 0, row);
+      for (const [k, v] of Object.entries(before)) {
+        if (k.endsWith(`:${cat}`) || (k === 'itemsPerVisit' && !Object.hasOwn(state.overrides, k))) state.overrides[k] = v;
+      }
+      pruneOverrides(); fillSentence(); render();
+      toast(`${cap(catById[cat].plural)} är tillbaka`);
+    },
+  });
+  return true;
+}
+
 // ---------- A list instead of the sentence ----------
 
 const REASON = {
@@ -390,7 +540,7 @@ const REASON = {
   toomany: `Inte med: fler än ${MAX_COUNT.toLocaleString('sv-SE')} av samma sort`,
 };
 
-$('dl-template').href = URL.createObjectURL(new Blob([templateCsv(CATEGORIES)], { type: 'text/csv;charset=utf-8' }));
+$('dl-template').href = templateUrl;
 $('btn-list').addEventListener('click', () => $('in-list').click());
 $('in-list').addEventListener('change', (e) => {
   const file = e.target.files?.[0];
@@ -398,7 +548,7 @@ $('in-list').addEventListener('change', (e) => {
   if (file) readListFile(file);
 });
 
-const ask = document.querySelector('.ask');
+const ask = askEl;
 ask.addEventListener('dragover', (e) => {
   if (![...(e.dataTransfer?.types ?? [])].includes('Files')) return;
   e.preventDefault();
@@ -487,13 +637,18 @@ async function readListFile(file) {
   if (!rows.length) {
     return listReport(`<p>Ingen rad i <b>${esc(file.name)}</b>${sheetNote} gick att räkna, så meningen är oförändrad. Varje rad behöver en sort och ett antal, till exempel <i>Tröjor;300</i>.</p>${unknownHint(lines)}${lineTable(lines)}`);
   }
+  // A list being typed in the text box (variant 3) must not overwrite the file.
+  clearTimeout(textTimer);
+  // An undo from before belongs to the list this one replaces.
+  dismissUndo();
   state.rows = rows;
+  setBaseline();
   // Items per visit for the whole list was typed for the list this one replaces.
   delete state.overrides.itemsPerVisit;
   pruneOverrides(); fillSentence(); render();
   const total = rows.reduce((a, r) => a + r.count, 0).toLocaleString('sv-SE');
   const n = rows.length;
-  listReport(`<p>Från <b>${esc(file.name)}</b>${sheetNote}: ${total} produkter i ${n} ${n === 1 ? 'sort' : 'sorter'}, som lades in i meningen ovan.${left.length ? ` <b>${left.length} ${left.length === 1 ? 'rad räknas' : 'rader räknas'} inte med.</b>` : ''}</p>${unknownHint(lines)}
+  listReport(`<p>Från <b>${esc(file.name)}</b>${sheetNote}: ${total} produkter i ${n} ${n === 1 ? 'sort' : 'sorter'}, som lades in ovan.${left.length ? ` <b>${left.length} ${left.length === 1 ? 'rad räknas' : 'rader räknas'} inte med.</b>` : ''}</p>${unknownHint(lines)}
     <details${left.length ? ' open' : ''}><summary>Så läste vi listan</summary>${lineTable(lines)}</details>`);
 }
 
@@ -502,7 +657,7 @@ async function readListFile(file) {
 function unknownHint(lines) {
   if (!lines.some((l) => l.reason === 'unknown')) return '';
   const names = CATEGORIES.map((c) => c.plural);
-  return `<p>Sorterna verktyget känner till är ${names.slice(0, -1).join(', ')} och ${names.at(-1)}. Passar en rad som inte kom med någon av dem, lägg till den med <i>+ fler</i> i meningen.</p>`;
+  return `<p>Sorterna verktyget känner till är ${names.slice(0, -1).join(', ')} och ${names.at(-1)}. Passar en rad som inte kom med någon av dem, ge den det namnet i listan och läs in den igen.</p>`;
 }
 
 function lineTable(all) {
@@ -967,6 +1122,15 @@ function sortData(res) {
   });
 }
 
+// Under a count that is not the one the list or link came with: what it was,
+// as a button that puts it back. A product type added by hand says so.
+function wasNote(d) {
+  if (!baseline.has(d.category)) return baseline.size ? '<span class="was">tillagd</span>' : '';
+  const was = baseline.get(d.category);
+  if (d.count === was) return '';
+  return `<button type="button" class="was" data-was="${d.category}" aria-label="Ändrat. Sätt tillbaka antalet ${catById[d.category].plural} till ${was.toLocaleString('sv-SE')}">var ${was.toLocaleString('sv-SE')}</button>`;
+}
+
 function renderSorts(res) {
   const section = $('persort');
   section.hidden = state.rows.length < 2;
@@ -1017,7 +1181,7 @@ function renderSorts(res) {
       </td></tr>`;
     return `<tr class="sort-row${isOpenRow ? ' is-open' : ''}">
       <th scope="row"><button type="button" class="sort-toggle" data-toggle-sort="${d.category}" aria-expanded="${isOpenRow}" aria-controls="sort-detail-${d.category}"><span class="sort-caret" aria-hidden="true"></span>${c.plural}</button>${own ? '<span class="mark mark--user" role="img" aria-label="har egna värden"></span>' : ''}</th>
-      <td class="num"><input class="count-in" type="number" inputmode="numeric" min="1" step="1" data-count="${d.category}" data-keep="count:${d.category}" aria-label="Antal ${c.plural}" placeholder="antal" value="${d.count ?? ''}"></td>
+      <td class="num"><input class="count-in" type="number" inputmode="numeric" min="1" step="1" data-count="${d.category}" data-keep="count:${d.category}" aria-label="Antal ${c.plural}" placeholder="antal" value="${d.count ?? ''}">${wasNote(d)}</td>
       <td class="num opt">${d.avoided == null ? dash : kg(d.avoided)}</td>
       <td class="num opt">${d.costs == null ? dash : kg(d.costs)}</td>
       <td class="num net">${d.net == null ? dash : kg(d.net)}</td>
@@ -1039,12 +1203,6 @@ function renderSorts(res) {
   const add = $('sorts-add');
   add.hidden = !left.length;
   add.innerHTML = `<option value="">+ Lägg till en sort</option>${left.map((c) => `<option value="${c.id}">${c.plural}</option>`).join('')}`;
-}
-
-function showSorts() {
-  const h = $('persort-h');
-  h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  h.focus({ preventScroll: true });
 }
 
 sortsTable.addEventListener('click', () => {
@@ -1074,14 +1232,20 @@ sortsTable.addEventListener('click', (e) => {
   }
   const rm = e.target.closest('[data-remove-sort]');
   if (rm) {
-    const cat = rm.dataset.removeSort;
-    const i = state.rows.findIndex((r) => r.category === cat);
+    const i = state.rows.findIndex((r) => r.category === rm.dataset.removeSort);
     if (i < 0 || !canRemove(i)) return;
-    state.rows.splice(i, 1);
-    openSorts.delete(cat);
-    if (open?.key.endsWith(`:${cat}`)) open = null;
-    pruneOverrides(); fillSentence(); render();
-    ($('persort').hidden ? addBtn : $('persort-h')).focus();
+    removeRow(i);
+    ($('persort').hidden ? askEl.querySelector('input[data-row], #in-text') : $('persort-h'))?.focus();
+    return;
+  }
+  const was = e.target.closest('[data-was]');
+  if (was) {
+    const cat = was.dataset.was;
+    const row = state.rows.find((r) => r.category === cat);
+    if (!row || !baseline.has(cat)) return;
+    row.count = baseline.get(cat);
+    updateRemovable(); render();
+    sortsTable.querySelector(`[data-count="${cat}"]`)?.focus();
     return;
   }
   const reset = e.target.closest('[data-reset-sort]');
@@ -1318,14 +1482,41 @@ function plainText() {
   return L.join('\n');
 }
 
+// A short message at the bottom. With an action (Ångra) it stays longer and
+// takes clicks; without one it lets them through to the page.
 let toastTimer;
-function toast(text) {
+function toast(text, action) {
   const t = $('toast');
   t.textContent = text;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-action';
+    b.textContent = action.label;
+    b.addEventListener('click', () => { toastAction = null; t.classList.remove('is-on', 'has-action'); action.run(); });
+    t.append(' ', b);
+  }
+  toastAction = action ?? null;
+  t.classList.toggle('has-action', !!action);
   t.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('is-on'), 2200);
+  toastTimer = setTimeout(() => { toastAction = null; t.classList.remove('is-on', 'has-action'); }, action ? 8000 : 2200);
 }
+let toastAction = null;
+function dismissUndo() {
+  if (!toastAction) return;
+  toastAction = null;
+  clearTimeout(toastTimer);
+  $('toast').classList.remove('is-on', 'has-action');
+}
+// Ctrl+Z (Cmd+Z on a Mac) undoes too while the message shows, except in a text
+// field, where it undoes the typing.
+document.addEventListener('keydown', (e) => {
+  if (!toastAction || e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+  if (document.activeElement?.matches('input, textarea, select')) return;
+  e.preventDefault();
+  $('toast').querySelector('.toast-action')?.click();
+});
 
 async function copy(text, done) {
   try { await navigator.clipboard.writeText(text); toast(done); }
@@ -1344,6 +1535,7 @@ new IntersectionObserver(([entry]) => {
 
 try {
   readUrl();
+  setBaseline();
   fillSentence();
   // Shown before the first render, so the chart can measure its own width.
   // is-broken too: an unrelated error (an extension, say) during loading must
