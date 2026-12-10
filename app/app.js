@@ -227,6 +227,14 @@ const plain = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(12).replace(/\
 // Embedded on another site (inbaddad=1). Only the address bar keeps the flag, so
 // a reload stays embedded; copied links and the link to the full page drop it.
 const embedded = embedFromLink(location.search);
+// The result panel sticks beside the steps on wide screens. A panel taller than
+// the window sticks by its bottom edge instead of its top, so the buttons at the
+// bottom stay reachable. The CSS reads --stick; on narrow screens it is unused.
+const resultPanel = document.querySelector('.result');
+const fitPanel = () => resultPanel.style.setProperty('--stick', `${Math.min(24, innerHeight - resultPanel.offsetHeight - 24)}px`);
+new ResizeObserver(fitPanel).observe(resultPanel);
+addEventListener('resize', fitPanel);
+
 function linkForState({ embed = false } = {}) {
   const q = new URLSearchParams({ rader: counted().map((r) => `${r.category}.${r.count}`).join(','), hur: state.method });
   if (embed) q.set('inbaddad', '1');

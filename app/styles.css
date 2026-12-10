@@ -98,7 +98,11 @@ a:hover { color: var(--ink); }
     grid-template-areas: 'ask side' 'flow side' 'sorts side' 'steps side';
     column-gap: clamp(3rem, 5vw, 5rem);
   }
-  .result { grid-row: 1 / span 4; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
+  /* --stick is set by app.js: 1.5rem when the panel fits the window; when it is
+     taller, negative, so the panel scrolls with the page until its bottom edge
+     shows and sticks there. No scroll inside the panel, which an embedding
+     frame would make worse. */
+  .result { grid-row: 1 / span 4; align-self: start; position: sticky; top: var(--stick, 1.5rem); }
   .ask h1 { font-size: clamp(2.1rem, 3.2vw, 3.3rem); max-width: none; }
   .ask { padding-bottom: 3rem; }
 }
