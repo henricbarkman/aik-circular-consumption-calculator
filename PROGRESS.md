@@ -1,5 +1,12 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-10 (resultatsiffran 1+2, ut i produktion)
+- Henric valde "Kombinera 1 och 2! Stor siffra + kontextualisering/jämförelse" och sa ja till produktion när han valt.
+- Resultatsiffran är nu stor och tung och räknas upp, med källornas spann som en linjal från noll och jämförelserna (svenskars klimatavtryck per år, 7,5 ton enligt Naturvårdsverket 2024; mil eller varv runt jorden med bensinbil, verktygets egen bilfaktor). Färgreglerna står kvar: mint bara när även källornas lägsta värden ger nytta, lavendel vid mer utsläpp, neutral när spannet når noll. Sätten 0, 3 och 4 och parametern `siffra` är borta ur koden.
+- Rättat på vägen: på dator blev resultatpanelen högre än fönstret och fick en egen rullning; nu följer den sidan tills nederkanten syns och stannar där. Raden längst ner på mobilen var mintgrön även vid mer utsläpp, nu följer den färgreglerna. Spannet i dagar avrundas som huvudtalet, och ett negativt netto avrundas som sin storlek (−69,5 kg visade 70 i stora siffran men −69 på mobilraden).
+- Granskat: code-reviewer två rundor (spanntexten under en dag, falsk flaggtext vid netto exakt 0, död kod från inmatningsvarianterna, panelens rullning).
+- Mergat (PR #2) och publicerat på ccc.henricbarkman.se, röktestat på dator, mobil och inbäddat.
+
 ## 2026-12-10 (resultatsiffran, runda 1)
 - Henric valde inmatning 1 (brickor i meningen) och vill att resultatsiffran ska ge mer wow-känsla, utan att ärligheten går förlorad.
 - Inmatning 1 är nu den enda; A, 2, 3, 4 och `vy` är borta ur koden.
