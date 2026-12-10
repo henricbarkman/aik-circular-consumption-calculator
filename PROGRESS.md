@@ -1,5 +1,14 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-10 (inmatningen överst, runda 2)
+- Henric valde variant A (hela meningen, tabellen under stapeln) och bad om varianter av översta delen, där man lägger in produkterna. Skärmdump från mobilen: ×-knappen på "små köksapparater" hamnade utanför skärmen.
+- A är nu grunden; b och c är borta. Fyra inmatningsvarianter på förhandsadressen med `?vy=1..4` (bara i adressfältet, aldrig i kopierade länkar): 1 brickor i meningen, 2 meningen summerar + redigerbar lista i spalter, 3 meningen summerar + textruta (skriv eller klistra in, en sort per rad, samma tolk som filerna) bredvid en jämbördig filruta, 4 meningen summerar + rutnät av brickor.
+- De två kvarvarande fynden från UX-granskningen: tabellen visar "var 2 355" under ett ändrat antal (knapp som sätter tillbaka) och "tillagd" för en sort som lagts till för hand, räknat mot länken eller filen sidan öppnades med. Att ta bort en sort ger "Ångra" i en ruta längst ner i åtta sekunder (eller Ctrl+Z).
+- Rättat: på mobil kunde en rad i meningen gå ut över kanten (×-knappen), och sidan gick att rulla i sidled när tabellen fanns (en dold etikett låg utanför rullrutan). Punkten efter metoden hamnar inte längre ensam på en rad.
+- Granskat: code-reviewer (två fynd rättade: textrutan kunde tappa det man skrivit om man klickade bort direkt, och Ångra kunde sätta tillbaka en rad i en lista som ersatts).
+- → Väntar på Henric: vilken inmatning (A, 1-4 eller en blandning), och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra varianterna och `vy`, merga, publicera produktion, röktesta inbäddningen.
+
 ## 2026-12-10 (många sorter)
 - Henric: "snyggt men ett snäpp mer praktiskt, särskilt om man har många olika produkter". Metoden oförändrad.
 - Demi gick igenom sidan med en butikslista på 28 rader (12 sorter). Före: meningen blev sju rader i rubrikstil, steg 3 en lång rad, inget netto per sort, ingen export utöver kopierad text, och en sorts tal låg utspridda i stegen.
