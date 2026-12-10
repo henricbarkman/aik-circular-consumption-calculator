@@ -50,6 +50,10 @@ Static, no build. Always through the script:
 
 It copies `app/` to a temp dir, replaces every `?v=dev` with a fingerprint of the files, refuses to deploy if any local script, stylesheet or import is unstamped, and runs `wrangler pages deploy` from `/tmp` (so wrangler does not autogenerate `wrangler.jsonc` in the repo). Why: the henricbarkman.se zone's Browser Cache TTL keeps `.js`/`.css` in browsers for four hours whatever `app/_headers` says, while HTML is always fresh. A plain deploy therefore ran new HTML against old cached scripts, crashed, and showed empty headings (2026-09-30). New imports need `?v=dev` too; the script fails loudly if one is missing.
 
+After the upload it polls the live site (up to five minutes) until the page names the new stamp and every stamped file hashes to the local copy, and exits 1 if it never does. Right after a deploy Pages has served an old file under the new stamp, and the browser then kept it for four hours (2026-10-16). As a second guard the page heals itself: if a module fails to load it refetches the stamped files with `cache: 'reload'` and reloads, after 0, 20 and 60 seconds, at most three times per tab, showing "Sidan uppdaterades nyss". The list of files it refetches is written into `index.html` by the script (`CCC_ASSETS`).
+
+Preview first when the change is visible: `bin/deploy.sh --preview <name>` deploys to the Pages branch `<name>` at `https://<name>.ccc-cqo.pages.dev`, not production, and polls that address. The page is embedded by Arvika and Smarta Kartan, so production waits for Henric's yes. `CCC_DRY_RUN=1` stamps and stops before wrangler.
+
 Never pass `--force` again: it was needed once to create the project on classic Pages instead of letting wrangler 4.144 delegate to Workers (which the Pages token cannot do). Smoke test https://ccc.henricbarkman.se after every deploy.
 
 ## Status

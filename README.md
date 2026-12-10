@@ -23,7 +23,7 @@ Add `inbaddad=1` to any link and the page fits inside another site: no site head
         allow="clipboard-write" loading="lazy"></iframe>
 ```
 
-`rader` and `hur` set what the calculator opens with (any link copied from the page works, add `inbaddad=1` to it). Give the frame a fixed height and let it scroll: on a wide frame the answer then stays in view beside the steps, as on the full page. `allow="clipboard-write"` lets the copy buttons work inside the frame. Links copied from an embedded page point to the full page.
+`rader` and `hur` set what the calculator opens with (any link copied from the page works, add `inbaddad=1` to it). Give the frame a fixed height and let it scroll: on a wide frame the answer then stays in view beside the steps, as on the full page. `allow="clipboard-write"` lets the copy buttons work inside the frame. Links copied from an embedded page point to the full page. The table per product type shows in an embedded page too; under 40rem it drops the avoided and trips columns.
 
 ## Method in brief
 
@@ -49,6 +49,12 @@ All factors and their sources: [app/factors.js](app/factors.js) and [docs/resear
 ## Method decisions
 
 Decisions on how the tool calculates, kept so they can be reviewed or presented later. Newest first.
+
+- **2026-12-10, the net per product type** (Demi; the method itself is unchanged).
+  - The table "Vad varje sort bidrar med" shows each row's avoided emissions, trips and operations, and net. The shared costs are already sums over rows: each row's trips come from its own visits and shop visits, its operations from its own items. Split that way, the rows add up exactly to the total net; the table rounds to whole kilos, so its sum can differ by a kilo or two and the page says so.
+  - One exception, and the table notes it: when books are lent alongside other things, the car share is one visit-weighted average for the whole list (see 2026-09-30), so a book row carries the average, not 38 %.
+  - Each row's own numbers (new-item emissions, share, L, items per visit, repair) can be changed in the table, and are the same fields as in the steps. Shared numbers (trip length, car factor, operations) stay in the steps.
+  - The spreadsheet download (`;`-separated CSV with a decimal comma, for Excel) carries the same table, every number used with its unit and origin, and the link.
 
 - **2026-10-01, renting, lending and lending on the spot are three forms** (Henric). Reverses "renting and borrowing are one method" of 2026-09-30.
   - Why: measured shares differ by about a factor of two. Paid rental: 70 % self-reported and 33 % from company data (Johnson and Plepys 2021), 25 % then 50 % at Library of Things London. Free lending: 25 % (Karlstads universitet 2023), 30 % (RISE 2020), and 23 % would have bought new in Norway (CICERO 2021). One number cannot serve both.

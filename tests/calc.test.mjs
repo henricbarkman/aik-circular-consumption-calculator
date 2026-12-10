@@ -352,3 +352,37 @@ test('skates are a labelled lower bound: the value is the bottom of the span', (
   assert.match(s.lca.typical, /undre gräns/);
   assert.equal(s.loansPerPurchase.kind, 'assumption');
 });
+
+test('each row carries its own part of the costs, and the parts add up', () => {
+  const chairs = { count: 40, lca: 188.5, itemsPerTrip: 1 };
+  const r = calculate({ ...shared, rows: [clothes, chairs] });
+  const [c, s] = r.rows;
+  // Clothes alone, from the first test: trips 856.8 − 428.4, ops 600 × 0.25.
+  close(c.tripsKg, 428.4);
+  close(c.opsKg, 150);
+  close(c.net, 4821.6);
+  // 20 avoided × 188.5 = 3770; 40 visits × 1.785 − 20 × 1.785 = 35.7; 20 × 0.25 = 5.
+  close(s.avoided, 3770);
+  close(s.tripsKg, 35.7);
+  close(s.opsKg, 5);
+  close(s.net, 3770 - 35.7 - 5);
+  close(c.net + s.net, r.net);
+  close(c.tripsKg + s.tripsKg, r.transportKg);
+  close(c.opsKg + s.opsKg, r.opsKg);
+});
+
+test('row nets add up with repair, a list-wide items per visit and costs switched off', () => {
+  const rows = [{ ...clothes, replacementPct: 82, repairKg: 0.1 }, { count: 10, lca: 55, itemsPerTrip: 1, repairKg: 3 }];
+  for (const extra of [{}, { itemsPerVisit: 4 }, { transportOn: false }, { opsOn: false }]) {
+    const r = calculate({ ...shared, trips: 4, ...extra, rows });
+    close(r.rows.reduce((a, x) => a + x.net, 0), r.net);
+  }
+  const off = calculate({ ...shared, transportOn: false, opsOn: false, rows: [clothes] });
+  close(off.rows[0].tripsKg, 0);
+  close(off.rows[0].opsKg, 0);
+});
+
+test('a negative mass rounds like its size', () => {
+  assert.equal(mass(-69.5).replace('−', '-'), '-70 kg');
+  assert.equal(mass(69.5), '70 kg');
+});

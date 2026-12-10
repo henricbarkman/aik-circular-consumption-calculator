@@ -54,3 +54,43 @@ export function embedFromLink(search) {
 export function methodFromLink(how, methods, current) {
   return Object.hasOwn(methods, how ?? '') ? how : current;
 }
+
+/**
+ * How the result may be framed. 'loss' when the typical net adds emissions,
+ * 'unsure' when it avoids some but the sources' span reaches zero or below,
+ * 'gain' only when even the low end of the span avoids emissions. A loss or an
+ * unsure result must never look like a win.
+ * @param {number} net  kg, the typical net
+ * @param {number} low  kg, the net at one end of the span
+ * @param {number} high kg, the net at the other end
+ */
+export function figureTone(net, low, high) {
+  // A calculation that broke must not get the colours of a win.
+  if (!Number.isFinite(net)) return 'unsure';
+  if (net < 0) return 'loss';
+  if (net === 0 || Math.min(low, high) <= 0) return 'unsure';
+  return 'gain';
+}
+
+/** One Swede's consumption-based emissions in a year, kg CO2e (Naturvårdsverket, 2024). */
+export const PERSON_YEAR_KG = 7500;
+/** Once around the Earth at the equator, km. */
+export const EARTH_KM = 40075;
+
+/**
+ * An amount of emissions as things people know: Swedes' years (or one Swede's
+ * days, under a year), and driving a petrol car (mil, or laps around the Earth
+ * from two laps up). Returns null for amounts too small to say anything with.
+ * @param {number} kg  the amount, not its sign
+ * @param {number} carKgPerKm  the car factor the tool uses
+ */
+export function comparisons(kg, carKgPerKm) {
+  const a = Math.abs(kg);
+  if (!(a > 0) || !(carKgPerKm > 0)) return null;
+  const years = a / PERSON_YEAR_KG;
+  const km = a / carKgPerKm;
+  return {
+    people: years >= 1 ? { kind: 'years', value: years } : { kind: 'days', value: years * 365 },
+    car: km >= 2 * EARTH_KM ? { kind: 'laps', value: km / EARTH_KM } : { kind: 'mil', value: km / 10 },
+  };
+}

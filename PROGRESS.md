@@ -1,5 +1,40 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-10 (resultatsiffran 1+2, ut i produktion)
+- Henric valde "Kombinera 1 och 2! Stor siffra + kontextualisering/jämförelse" och sa ja till produktion när han valt.
+- Resultatsiffran är nu stor och tung och räknas upp, med källornas spann som en linjal från noll och jämförelserna (svenskars klimatavtryck per år, 7,5 ton enligt Naturvårdsverket 2024; mil eller varv runt jorden med bensinbil, verktygets egen bilfaktor). Färgreglerna står kvar: mint bara när även källornas lägsta värden ger nytta, lavendel vid mer utsläpp, neutral när spannet når noll. Sätten 0, 3 och 4 och parametern `siffra` är borta ur koden.
+- Rättat på vägen: på dator blev resultatpanelen högre än fönstret och fick en egen rullning; nu följer den sidan tills nederkanten syns och stannar där. Raden längst ner på mobilen var mintgrön även vid mer utsläpp, nu följer den färgreglerna. Spannet i dagar avrundas som huvudtalet, och ett negativt netto avrundas som sin storlek (−69,5 kg visade 70 i stora siffran men −69 på mobilraden).
+- Granskat: code-reviewer två rundor (spanntexten under en dag, falsk flaggtext vid netto exakt 0, död kod från inmatningsvarianterna, panelens rullning).
+- Mergat (PR #2) och publicerat på ccc.henricbarkman.se, röktestat på dator, mobil och inbäddat.
+
+## 2026-12-10 (resultatsiffran, runda 1)
+- Henric valde inmatning 1 (brickor i meningen) och vill att resultatsiffran ska ge mer wow-känsla, utan att ärligheten går förlorad.
+- Inmatning 1 är nu den enda; A, 2, 3, 4 och `vy` är borta ur koden.
+- Fyra sätt att visa resultatsiffran på förhandsadressen med `?siffra=1..4` (bara i adressfältet, aldrig i kopierade länkar): 1 stor tung siffra som räknas upp plus spannet som en linjal från noll, 2 jämförelser (svenskars klimatavtryck per år, 7,5 ton enligt Naturvårdsverket 2024; mil eller varv runt jorden med bensinbil, verktygets egen bilfaktor), 3 figurer där varje figur är en svensks år, fyllda för det typiska värdet och svaga ut till källornas högsta, 4 hela panelen som en färgplatta.
+- Ärligheten: mint bara när även källornas lägsta värden ger nytta. Negativt netto: lavendel och etiketten "Mer utsläpp, inte mindre". Spann som når noll: neutral färg och "Osäkert resultat". Räkningen respekterar minskad rörelse, och skärmläsare får bara slutvärdet.
+- Granskat: code-reviewer (fem fynd lagade: "1,4 dag", räkningen hoppade vid ändring mitt i, slutvärdet kunde läsas upp två gånger, en kvarglömd väljare, NaN gav vinstfärg).
+- → Väntar på Henric: vilket sätt (0 som förut, 1-4 eller en blandning), och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra sätten och `siffra`, merga, publicera produktion, röktesta inbäddningen.
+
+## 2026-12-10 (inmatningen överst, runda 2)
+- Henric valde variant A (hela meningen, tabellen under stapeln) och bad om varianter av översta delen, där man lägger in produkterna. Skärmdump från mobilen: ×-knappen på "små köksapparater" hamnade utanför skärmen.
+- A är nu grunden; b och c är borta. Fyra inmatningsvarianter på förhandsadressen med `?vy=1..4` (bara i adressfältet, aldrig i kopierade länkar): 1 brickor i meningen, 2 meningen summerar + redigerbar lista i spalter, 3 meningen summerar + textruta (skriv eller klistra in, en sort per rad, samma tolk som filerna) bredvid en jämbördig filruta, 4 meningen summerar + rutnät av brickor.
+- De två kvarvarande fynden från UX-granskningen: tabellen visar "var 2 355" under ett ändrat antal (knapp som sätter tillbaka) och "tillagd" för en sort som lagts till för hand, räknat mot länken eller filen sidan öppnades med. Att ta bort en sort ger "Ångra" i en ruta längst ner i åtta sekunder (eller Ctrl+Z).
+- Rättat: på mobil kunde en rad i meningen gå ut över kanten (×-knappen), och sidan gick att rulla i sidled när tabellen fanns (en dold etikett låg utanför rullrutan). Punkten efter metoden hamnar inte längre ensam på en rad.
+- Granskat: code-reviewer (två fynd rättade: textrutan kunde tappa det man skrivit om man klickade bort direkt, och Ångra kunde sätta tillbaka en rad i en lista som ersatts).
+- → Väntar på Henric: vilken inmatning (A, 1-4 eller en blandning), och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra varianterna och `vy`, merga, publicera produktion, röktesta inbäddningen.
+
+## 2026-12-10 (många sorter)
+- Henric: "snyggt men ett snäpp mer praktiskt, särskilt om man har många olika produkter". Metoden oförändrad.
+- Demi gick igenom sidan med en butikslista på 28 rader (12 sorter). Före: meningen blev sju rader i rubrikstil, steg 3 en lång rad, inget netto per sort, ingen export utöver kopierad text, och en sorts tal låg utspridda i stegen.
+- Byggt: tabellen "Vad varje sort bidrar med" (netto per sort, sorterbar, antal ändras direkt, en sort fälls ut med sina egna tal och kan återställas, sorter läggs till och tas bort), en rad per sort i stegen, nedladdning för Excel med alla tal och källor, och för många sorter en kort mening ("6 449 produkter i 12 sorter") i två av tre varianter. Variant a: meningen som förut, tabellen under stegen. b: kort mening. c: kort mening och tabellen före stegen. Välj med `?vy=a|b|c`, som aldrig följer med i kopierade länkar.
+- Publiceringsracet från 10-16 åtgärdat: `deploy.sh` väntar tills sajten ger de nya filerna, och sidan hämtar om och laddar om sig själv om en fil är gammal. `--preview <namn>` publicerar till en förhandsadress.
+- Granskat: code-reviewer (sex fynd, alla rättade), UX-persona "butiksansvarig som ska rapportera årets siffror" (föredrog c; tog fram etiketterna och kg genomgående).
+- Förhandsadress: https://manga-sorter.ccc-cqo.pages.dev (`?vy=a`, `b`, `c`). Branch `feature/many-products`, inte mergad: main är det som går till produktion.
+- → Väntar på Henric: vilken variant (eller blandning), och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra varianterna och `vy`, merga, publicera produktion, röktesta inbäddningen. Kvar från UX-granskningen: markera ändrade antal i tabellen och en ångra när en sort tas bort.
+
 ## 2026-10-16 (inbäddning, natt)
 - Henric (kort HENRIC-3498): "Gör färdigt CCC och ge till Bertil och SK". Bertil = Bertil Ahlin, Arvika kommun; SK = Smarta Kartan, Vasco Keppel Hesselink på Kollaborativ ekonomi Göteborg.
 - Demi: inbäddningsläge. `?inbaddad=1` döljer sidhuvud, sidfot, källtabell och metodavsnitt och visar en rad med länk till samma uträkning på hela sidan; uträkningen, stegen och de ändringsbara talen står kvar. Kopierade länkar pekar på hela sidan. iframe-raden står i README under "Embed it". Provat i en iframe på en värdsida och på 420 px bredd, granskat (inga fynd), publicerat.

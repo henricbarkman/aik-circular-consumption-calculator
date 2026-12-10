@@ -63,6 +63,17 @@ export function calculate(p) {
     const purchasesAvoided = replacing / (row.loansPerPurchase ?? 1);
     const per = listPer ?? row.itemsPerTrip;
     const perVisit = per > 0 ? 1 / per : 0;
+    const visits = row.count * perVisit;
+    const shopVisits = purchasesAvoided * perVisit;
+    const opsCount = row.count - purchasesAvoided;
+    const avoided = purchasesAvoided * row.lca;
+    const repair = row.count * (row.repairKg ?? 0);
+    // This row's part of every cost. Each cost is a sum over rows, so the parts
+    // add up to the totals below and the rows' nets to the net. With books and
+    // other things lent together the car share is one visit-weighted average,
+    // so each row's trips use that average, not the row's own share.
+    const tripsKg = p.transportOn ? visits * perTripKg - shopVisits * perShopKg : 0;
+    const opsKg = p.opsOn ? opsCount * p.opEf : 0;
     return {
       ...row,
       // The items per visit this row was counted with: its own, or the list's.
@@ -70,12 +81,15 @@ export function calculate(p) {
       potential: row.count * row.lca,
       replacing,
       purchasesAvoided,
-      avoided: purchasesAvoided * row.lca,
-      visits: row.count * perVisit,
-      shopVisits: purchasesAvoided * perVisit,
+      avoided,
+      visits,
+      shopVisits,
       // What the operation handles beyond what a shop would have handled anyway.
-      opsCount: row.count - purchasesAvoided,
-      repair: row.count * (row.repairKg ?? 0),
+      opsCount,
+      repair,
+      tripsKg,
+      opsKg,
+      net: avoided - tripsKg - opsKg - repair,
     };
   });
   const sum = (k) => rows.reduce((a, x) => a + x[k], 0);
@@ -173,9 +187,13 @@ function tonnes(kg) {
 }
 
 /** kg CO2e as kg or ton, whichever reads best. */
+// Half away from zero, like the tonne formatter, so -69.5 kg and its size 69.5
+// both show 70 (Math.round gives -69).
+const round = (v) => Math.sign(v) * Math.round(Math.abs(v));
+
 export function mass(kg) {
   if (Math.abs(kg) >= 1000) return `${tonnes(kg)} ton`;
-  return `${nf(0).format(Math.round(kg) || 0)} kg`;
+  return `${nf(0).format(round(kg) || 0)} kg`;
 }
 
 /** A low-high pair that shares one unit: "18-90 ton", "740-3 700 kg". */
@@ -183,6 +201,6 @@ export function massRange(lowKg, highKg) {
   const big = Math.max(Math.abs(lowKg), Math.abs(highKg)) >= 1000;
   // A dash between two minus signs reads as noise, so negative ranges say "till".
   const join = (a, b, unit) => (a === b ? `${a} ${unit}` : `${a}${lowKg < 0 || highKg < 0 ? ' till ' : '–'}${b} ${unit}`);
-  if (!big) return join(nf(0).format(Math.round(lowKg) || 0), nf(0).format(Math.round(highKg) || 0), 'kg');
+  if (!big) return join(nf(0).format(round(lowKg) || 0), nf(0).format(round(highKg) || 0), 'kg');
   return join(tonnes(lowKg), tonnes(highKg), 'ton');
 }

@@ -81,23 +81,28 @@ a:hover { color: var(--ink); }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'ask' 'side' 'flow' 'steps';
+  grid-template-areas: 'ask' 'side' 'flow' 'sorts' 'steps';
   padding-top: clamp(2rem, 8vh, 6rem);
 }
 .ask { grid-area: ask; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
 .result { grid-area: side; }
 .flow { grid-area: flow; }
+.persort { grid-area: sorts; }
 .steps { grid-area: steps; }
 
 /* On a computer the answer stays in view while you change the numbers. */
 @media (min-width: 64rem) {
   .workspace {
     grid-template-columns: minmax(0, 1fr) var(--side);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: 'ask side' 'flow side' 'steps side';
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'ask side' 'flow side' 'sorts side' 'steps side';
     column-gap: clamp(3rem, 5vw, 5rem);
   }
-  .result { grid-row: 1 / span 3; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
+  /* --stick is set by app.js: 1.5rem when the panel fits the window; when it is
+     taller, negative, so the panel scrolls with the page until its bottom edge
+     shows and sticks there. No scroll inside the panel, which an embedding
+     frame would make worse. */
+  .result { grid-row: 1 / span 4; align-self: start; position: sticky; top: var(--stick, 1.5rem); }
   .ask h1 { font-size: clamp(2.1rem, 3.2vw, 3.3rem); max-width: none; }
   .ask { padding-bottom: 3rem; }
 }
@@ -111,7 +116,6 @@ a:hover { color: var(--ink); }
   max-width: 17ch;
 }
 @media (min-width: 60rem) and (max-width: 63.99rem) { .ask h1 { max-width: 20ch; } }
-.ask h1.is-list { font-size: clamp(1.7rem, 2.5vw, 2.5rem); line-height: 1.35; max-width: none; }
 
 .slot {
   font: inherit;
@@ -146,7 +150,8 @@ select.slot:hover {
 select.slot option { font: 400 1rem/1.4 var(--font-body); letter-spacing: 0; }
 input.slot { cursor: text; -moz-appearance: textfield; }
 
-.row-slot { white-space: nowrap; }
+/* The full stop stays with the method, never alone on a line. */
+.method-slot { white-space: nowrap; }
 .row-remove {
   font: 400 0.45em/1 var(--font-body);
   vertical-align: 0.5em;
@@ -213,6 +218,9 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .is-pending .needs-calc { display: none !important; }
 .load-error { display: none; font-size: 1.15rem; color: var(--ink); }
 .is-broken .load-error, .load-error--on { display: block; }
+.load-healing { display: none; font-size: 1.15rem; color: var(--ink); }
+.is-healing .load-healing { display: block; }
+.is-healing .load-error { display: none; }
 
 .ask-sub {
   margin-top: 1.5rem;
@@ -241,7 +249,6 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 @media (min-width: 64rem) {
   .result { margin-inline: 0; border-radius: 18px; }
   .result-inner { padding: 2rem 1.9rem 2.1rem; gap: 1.25rem; }
-  .result .result-figure { font-size: min(4.2rem, 15cqi); }
   .result .result-caption { font-size: 1.08rem; }
   .result .result-actions { margin-top: 1rem; }
   .stickysum { display: none; }
@@ -288,8 +295,10 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 /* ---------- Chart ---------- */
 
 .flow { padding-top: clamp(3rem, 8vh, 5rem); }
-@media (min-width: 64rem) { .flow { padding-top: 0; } }
-.flow h2, .steps h2, .sources h2, .method h2 {
+@media (min-width: 64rem) {
+  .flow { padding-top: 0; }
+}
+.flow h2, .persort h2, .steps h2, .sources h2, .method h2 {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: clamp(1.5rem, 3vw, 2rem);
@@ -315,6 +324,105 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   max-width: 16rem; opacity: 0; transition: opacity 120ms;
 }
 .tooltip.is-on { opacity: 1; }
+
+/* ---------- The table per product type ---------- */
+
+.persort { padding-top: clamp(3.5rem, 9vh, 6rem); }
+.persort[hidden] { display: none; }
+.persort h2:focus { outline: none; }
+.persort h2:focus-visible { outline: 3px solid var(--lavender); }
+.persort-intro { margin-top: 0.5rem; max-width: var(--measure); color: var(--ink-mid); }
+.persort .table-scroll { margin-top: 1.25rem; }
+
+table.sorts { min-width: 44rem; font-variant-numeric: tabular-nums; }
+.sorts th, .sorts td { padding: 0.55rem 0.75rem 0.55rem 0; vertical-align: middle; }
+.sorts th.num, .sorts td.num { text-align: right; }
+.sorts td.num { font-weight: 400; }
+.sorts td.net { font-weight: 700; }
+.sorts thead th { vertical-align: bottom; }
+.sort-by {
+  font: inherit; font-weight: 600; color: var(--ink-light);
+  background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit;
+  line-height: 1.3;
+}
+.sort-by:hover, .sort-by.is-on { color: var(--ink); }
+.sorts thead th { white-space: nowrap; }
+.th-unit { display: block; font-weight: 400; font-size: 0.82rem; color: var(--ink-light); }
+.sort-arrow { display: inline-block; width: 0.9em; text-align: center; }
+.sorts tbody th { font-weight: 600; white-space: nowrap; }
+.sorts .none { color: var(--ink-light); }
+
+.sort-toggle {
+  font: inherit; font-weight: 600; color: var(--ink);
+  background: none; border: 0; padding: 0.15rem 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.55rem;
+}
+.sort-toggle:hover { color: var(--lavender-text); }
+.sort-caret {
+  width: 0.42em; height: 0.42em; flex: none;
+  border-right: 2px solid var(--lavender-text); border-bottom: 2px solid var(--lavender-text);
+  transform: rotate(-45deg); transition: transform 140ms ease;
+}
+.sort-toggle[aria-expanded='true'] .sort-caret { transform: rotate(45deg); }
+.sorts tbody th .mark { margin-left: 0.5rem; vertical-align: 0.1em; }
+
+/* The count: the same filled slot as in the sentence, at table size. */
+.count-in {
+  font: inherit; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums;
+  width: 6.2rem; padding: 0.1rem 0.1rem;
+  border: 0; border-radius: 0; cursor: text;
+  background: linear-gradient(to top, var(--mint-light) 0.25em, transparent 0.25em);
+  -moz-appearance: textfield; appearance: textfield;
+}
+.count-in:hover { background-image: linear-gradient(to top, var(--mint) 0.25em, transparent 0.25em); }
+.count-in::-webkit-inner-spin-button, .count-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.count-in::placeholder { color: var(--lavender-text); }
+
+.bar-cell { width: 7.5rem; padding-right: 0.5rem; }
+.netbar { display: block; height: 10px; border-radius: 0 3px 3px 0; background: var(--mark-net); }
+.netbar.is-neg { background: var(--mark-trip); }
+.rm-cell { width: 2.4rem; text-align: right; }
+.sorts .row-remove { font-size: 0.85rem; vertical-align: middle; margin: 0; width: 28px; height: 28px; }
+
+/* An open row and its numbers read as one piece. */
+.sort-row.is-open > * { background: #fff; border-bottom-color: transparent; }
+.sort-row.is-open > :first-child { padding-left: 0.75rem; border-radius: 10px 0 0 0; }
+.sort-row.is-open > :last-child { border-radius: 0 10px 0 0; }
+.sort-detail[hidden] { display: none; }
+.sort-detail td { background: #fff; padding: 0.2rem 0.75rem 1.2rem; border-radius: 0 0 10px 10px; }
+.sort-fields { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; max-width: var(--measure); }
+.sort-field { display: inline-flex; align-items: baseline; gap: 0.55rem; color: var(--ink-mid); font-size: 0.95rem; }
+.sort-field .chip { font-size: 1.02rem; }
+.sort-detail .editor { max-width: var(--measure); }
+.sort-sum { margin-top: 0.8rem; color: var(--ink-mid); font-size: 0.95rem; }
+.sort-sum .op { color: var(--ink-light); padding: 0 0.15em; }
+.sort-sum b { color: var(--ink); }
+.sort-reset { margin-top: 0.6rem; font-size: 0.92rem; }
+
+.sorts tfoot th, .sorts tfoot td { font-weight: 700; border-top: 1.5px solid var(--ink); border-bottom: 0; }
+.sorts tfoot th { text-align: left; color: var(--ink); }
+
+.persort-foot { margin-top: 1rem; }
+
+/* On a narrow screen the net stays in view: what was avoided and what the
+   costs took are in the opened row and in the spreadsheet. */
+@media (max-width: 40rem) {
+  table.sorts { min-width: 0; }
+  .sorts .opt { display: none; }
+  .count-in { width: 4.2rem; }
+  .sorts th, .sorts td { padding-right: 0.4rem; }
+  .rm-cell { width: 1.9rem; }
+  .sort-toggle { gap: 0.4rem; }
+}
+.sorts-add {
+  font: inherit; font-weight: 600; font-size: 0.95rem; color: var(--lavender-text);
+  background: transparent; border: 1.5px dashed var(--lavender); border-radius: 999px;
+  padding: 0.45rem 1rem; cursor: pointer;
+}
+.sorts-add:hover { background: var(--lavender-faint); color: var(--ink); }
+.sorts-add[hidden] { display: none; }
+.persort-note { margin-top: 0.75rem; max-width: var(--measure); font-size: 0.92rem; color: var(--ink-light); }
+.persort-note:empty { display: none; }
 
 /* ---------- Steps: the calculation, written out ---------- */
 
@@ -355,6 +463,9 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   font-variant-numeric: tabular-nums;
 }
 .equation .res { font-weight: 700; white-space: nowrap; }
+/* One line per product type: one column, closer than separate equations. */
+.eq-rows { margin-top: 0.9rem; }
+.eq-rows .equation { margin-top: 0; line-height: 1.75; }
 .equation .op { color: var(--ink-light); padding: 0 0.15em; }
 
 .step.is-off .equation, .step.is-off .why { opacity: 0.45; }
@@ -427,7 +538,9 @@ details.why p { margin-top: 0.5rem; }
 
 .sources, .method { padding-top: clamp(3.5rem, 9vh, 6rem); }
 .sources p.lead, .method p { margin-top: 0.6rem; max-width: var(--measure); color: var(--ink-mid); }
-.table-scroll { overflow-x: auto; margin-top: 1.5rem; }
+/* Positioned, so a visually hidden label inside stays in the scrolling box
+   instead of widening the whole page on a phone. */
+.table-scroll { overflow-x: auto; margin-top: 1.5rem; position: relative; }
 table { border-collapse: collapse; width: 100%; min-width: 40rem; font-size: 0.95rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid #E6E3EC; }
 th { font-weight: 600; color: var(--ink-light); font-size: 0.88rem; }
@@ -459,6 +572,8 @@ footer.site p + p { margin-top: 0.5rem; }
 .stickysum.is-on { transform: none; }
 .stickysum .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: 0.8rem; padding-bottom: 0.8rem; }
 .stickysum b { font-family: var(--font-display); font-size: 1.35rem; color: var(--mint); white-space: nowrap; }
+.stickysum[data-tone='loss'] b { color: var(--lavender); }
+.stickysum[data-tone='unsure'] b { color: #F2F4F3; }
 .stickysum span { font-size: 0.9rem; color: #B9C4C8; }
 
 /* ---------- Embedded on another site (?inbaddad=1) ---------- */
@@ -498,3 +613,121 @@ footer.site p + p { margin-top: 0.5rem; }
 @media (forced-colors: active) {
   .chip, .editor { border: 1px solid CanvasText; }
 }
+
+/* ---------- The sentence: each product type a token ---------- */
+
+/* The sentence stays; each product type is a token half its size, with the
+   × inside, so twelve of them read as one block of the sentence. */
+.ask h1.is-tokens { max-width: 24ch; }
+.tok {
+  display: inline-flex; align-items: center; flex-wrap: nowrap;
+  max-width: 100%;
+  font-size: 0.5em; line-height: 1.2; letter-spacing: -0.01em;
+  margin: 0 0.25em 0.35em 0;
+  padding: 0.22em 0.35em 0.22em 0.75em;
+  background: var(--mint-faint);
+  border: 1.5px solid var(--mint-light);
+  border-radius: 999px;
+  vertical-align: 0.3em;
+}
+.tok:focus-within { border-color: var(--mint-text); }
+.tok .slot { background-image: none; padding: 0; min-width: 0; }
+.tok select.slot {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231A1A2E' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 0.5em auto; background-position: right 0.05em center;
+  font-weight: 600; text-overflow: ellipsis;
+}
+.tok input.slot { font-weight: 700; }
+.tok input.slot:hover, .tok select.slot:hover { text-decoration: underline; text-decoration-color: var(--mint); text-decoration-thickness: 0.12em; }
+.tok-gap { white-space: pre; }
+.tok .row-remove { font-size: 0.62em; vertical-align: middle; margin-left: 0.4em; width: max(2em, 26px); height: max(2em, 26px); border-color: transparent; }
+.tok .row-remove:hover { border-color: var(--ink); }
+.is-tokens .slot-add { font-size: 0.5em; font-weight: 600; vertical-align: 0.3em; margin: 0 0.4em 0.35em 0; padding: 0.22em 0.8em; border: 1.5px dashed var(--lavender); border-radius: 999px; text-decoration: none; }
+.is-tokens .slot-add:hover { background: var(--lavender-faint); }
+/* One product type: the token is most of the sentence, so it gets more of its size. */
+.is-tokens .tok:only-child { font-size: 0.72em; }
+/* On a computer the sentence is set larger, so the tokens are a smaller part of it. */
+@media (min-width: 64rem) {
+  .ask h1.is-tokens { max-width: none; line-height: 1.3; }
+  .tok, .is-tokens .slot-add { font-size: 0.4em; }
+  .is-tokens .tok:only-child { font-size: 0.5em; }
+}
+
+/* ---------- The table: a count that is not the one it came with ---------- */
+
+.sorts td.num .was {
+  display: block; margin: 0.1rem 0 0 auto;
+  font: 400 0.78rem/1.2 var(--font-body); color: var(--lavender-text);
+  background: none; border: 0; padding: 0; text-align: right;
+}
+.sorts td.num button.was { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.sorts td.num button.was:hover { color: var(--ink); }
+
+/* ---------- The message with Ångra ---------- */
+
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 0.9rem; padding-right: 0.5rem; }
+.toast-action {
+  font: inherit; font-weight: 700; color: var(--mint);
+  background: none; border: 1.5px solid var(--mint); border-radius: 999px;
+  padding: 0.2rem 0.8rem; cursor: pointer;
+}
+.toast-action:hover { background: var(--mint); color: var(--ink); }
+
+/* ---------- The result figure: large, counted up, with the span and comparisons ---------- */
+
+/* Shared: the colour follows how sure the result is. Mint only when even the
+   sources' lowest values avoid emissions; lavender for a loss; plain when the
+   span reaches zero. */
+.fig-extra[hidden], .fig-kicker[hidden] { display: none; }
+.fig-kicker {
+  display: inline-block; margin-bottom: 0.7rem; padding: 0.2rem 0.7rem;
+  border: 1.5px solid currentColor; border-radius: 999px;
+  font: 600 0.85rem/1.4 var(--font-body); color: var(--lavender);
+}
+.tone-unsure .fig-kicker { color: #F2F4F3; }
+.fig-extra { margin-top: 1.1rem; }
+.fig-extra + .result-help { margin-top: 1.1rem; }
+.tone-loss .result-figure { color: var(--lavender); }
+.tone-unsure .result-figure { color: #F2F4F3; }
+.fig-flag {
+  margin-bottom: 0.9rem; padding: 0.45rem 0.8rem;
+  border-left: 3px solid var(--lavender);
+  font-size: 0.92rem; color: #F2F4F3; max-width: 40ch;
+}
+
+/* The figure as the one loud thing, counted up. The size follows the number's length (--len, characters before the unit), so
+   "36" and "2 355" both fill the panel without running out of it. */
+.result .result-figure {
+  font-weight: 800; font-size: clamp(3.4rem, calc(118cqi / (var(--len, 3) + 1.2)), 10rem);
+  line-height: 0.9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.result .result-figure .unit { font-size: 0.3em; font-weight: 600; letter-spacing: 0; color: #B9C4C8; }
+
+/* The span as a ruler from zero. */
+.ruler { position: relative; height: 2.4rem; margin-top: 0.4rem; }
+.ruler::before { content: ''; position: absolute; left: 0; right: 0; top: 60%; height: 2px; background: #33474E; }
+.ruler-band { position: absolute; top: 60%; height: 10px; transform: translateY(-50%); border-radius: 5px; background: rgba(92, 224, 184, 0.45); }
+.ruler-dot { position: absolute; top: 60%; width: 16px; height: 16px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px var(--stage); }
+.ruler-zero { position: absolute; top: calc(60% - 9px); width: 2px; height: 18px; background: #8FA0A6; }
+.ruler-zero i { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font: 600 0.75rem/1.4 var(--font-body); font-style: normal; color: #B9C4C8; }
+.ruler--loss .ruler-band { background: rgba(196, 166, 232, 0.45); }
+.ruler--loss .ruler-dot { background: var(--lavender); }
+.ruler--unsure .ruler-band { background: rgba(242, 244, 243, 0.3); }
+.ruler--unsure .ruler-dot { background: #F2F4F3; }
+.ruler-say { margin-top: 0.35rem; font-size: 0.9rem; color: #B9C4C8; }
+.ruler-say b { color: #F2F4F3; font-weight: 600; }
+
+/* The amount as things people know. */
+.cmp-lead { margin-top: 1.3rem; font-size: 0.92rem; color: #B9C4C8; }
+.cmp { list-style: none; margin-top: 0.3rem; display: grid; gap: 0.7rem; }
+.cmp li { font-size: 1.05rem; line-height: 1.35; max-width: 30ch; }
+.cmp b {
+  display: inline-block; margin-right: 0.15em;
+  font: 700 clamp(1.9rem, 5vw, 2.4rem)/1 var(--font-display); letter-spacing: -0.02em;
+  color: var(--mint);
+}
+.tone-loss .cmp b { color: var(--lavender); }
+.tone-unsure .cmp b { color: #F2F4F3; }
+.cmp-or { color: #B9C4C8; }
+.cmp-range { display: block; margin-top: 0.2rem; font-size: 0.85rem; color: #B9C4C8; }
+.cmp-src { margin-top: 0.8rem; font-size: 0.78rem; color: #8FA0A6; max-width: 44ch; }
