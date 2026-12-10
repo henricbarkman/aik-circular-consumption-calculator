@@ -17,13 +17,39 @@
     // script fails before that, say so instead of leaving empty headings.
     addEventListener('error', function () {
       var c = document.documentElement.classList;
-      if (c.contains('is-pending')) c.add('is-broken');
+      if (c.contains('is-pending')) { c.add('is-broken'); cccHeal(); }
     });
+    // Right after a publish, Cloudflare can hand out an old copy of a script
+    // under its new address for a minute or so, and the browser then keeps
+    // that copy for four hours. If the page fails to start, fetch every script
+    // again past the browser's cache and reload: at once, after 20 s, after a
+    // minute. bin/deploy.sh fills in the list; it is empty while developing.
+    var CCC_ASSETS = [];
+    function cccHeal() {
+      if (cccHeal.ran || !CCC_ASSETS.length || !window.fetch) return;
+      cccHeal.ran = true;
+      var tries = 0;
+      try { tries = Number(sessionStorage.getItem('ccc-heal')) || 0; } catch (e) { return; }
+      if (tries >= 3) return;
+      try { sessionStorage.setItem('ccc-heal', String(tries + 1)); } catch (e) { return; }
+      document.documentElement.classList.add('is-healing');
+      // An error from something else (a browser extension, say) can come while
+      // the page still starts fine; then there is nothing to reload.
+      var started = function () { return !document.documentElement.classList.contains('is-pending'); };
+      var reload = function () { if (!started()) location.reload(); };
+      setTimeout(function () {
+        if (started()) return;
+        Promise.all(CCC_ASSETS.map(function (u) { return fetch(u, { cache: 'reload' }); })).then(reload, reload);
+      }, [0, 20000, 60000][tries]);
+    }
     // Embedded on another site (?inbaddad=1, the rule in state.js): set before
     // the page is drawn, so the parts an embed leaves out never flash.
     if (new URLSearchParams(location.search).get('inbaddad') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+    // Which of the layouts for many product types to show (vy=a|b|c, the rule
+    // in state.js), set before drawing for the same reason.
+    document.documentElement.classList.add('vy-' + ({ b: 'b', c: 'c' }[new URLSearchParams(location.search).get('vy')] || 'a'));
   </script>
 </head>
 <body>
@@ -41,6 +67,7 @@
       </h1>
       <p class="ask-note needs-calc" id="method-note" hidden></p>
       <p class="load-error">Uträkningen kunde inte starta. Ladda om sidan.</p>
+      <p class="load-healing">Sidan uppdaterades nyss. Hämtar den nya versionen…</p>
       <noscript><p class="load-error load-error--on">Uträkningen behöver JavaScript för att räkna.</p></noscript>
       <p class="ask-list needs-calc">Många sorter? <button type="button" class="linkbtn" id="btn-list">Läs in en lista</button> (Excel eller CSV med sort och antal per rad) eller <a href="#" id="dl-template" download="ccc-mall.csv">hämta en mall</a>.</p>
       <input type="file" id="in-list" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,text/csv,text/plain" hidden>
@@ -61,6 +88,7 @@
           <div class="result-actions">
             <button class="btn" type="button" id="btn-copy">Kopiera uträkningen</button>
             <button class="btn" type="button" id="btn-link">Kopiera länk till uträkningen</button>
+            <button class="btn" type="button" id="btn-csv">Ladda ner som kalkylark</button>
           </div>
         </div>
       </div>
@@ -71,6 +99,17 @@
       <p class="flow-intro" id="flow-intro"></p>
       <ul class="legend" id="legend"></ul>
       <div class="bars" id="bars"></div>
+    </section>
+
+    <section class="persort needs-calc" id="persort" aria-labelledby="persort-h" hidden>
+      <h2 id="persort-h" tabindex="-1">Vad varje sort bidrar med</h2>
+      <p class="persort-intro" id="persort-intro"></p>
+      <div class="table-scroll"><table class="sorts" id="sorts-table"></table></div>
+      <div class="persort-foot">
+        <label class="visually-hidden" for="sorts-add">Lägg till en sort</label>
+        <select id="sorts-add" class="sorts-add"></select>
+        <p class="persort-note" id="persort-note"></p>
+      </div>
     </section>
 
     <section class="steps needs-calc" aria-labelledby="steps-h">
@@ -139,6 +178,6 @@
   <div class="tooltip" id="tooltip" role="presentation"></div>
   <div class="toast" id="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=dev" onerror="document.documentElement.classList.add('is-broken')"></script>
+  <script type="module" src="app.js?v=dev" onerror="document.documentElement.classList.add('is-broken'); cccHeal()"></script>
 </body>
 </html>

@@ -63,6 +63,17 @@ export function calculate(p) {
     const purchasesAvoided = replacing / (row.loansPerPurchase ?? 1);
     const per = listPer ?? row.itemsPerTrip;
     const perVisit = per > 0 ? 1 / per : 0;
+    const visits = row.count * perVisit;
+    const shopVisits = purchasesAvoided * perVisit;
+    const opsCount = row.count - purchasesAvoided;
+    const avoided = purchasesAvoided * row.lca;
+    const repair = row.count * (row.repairKg ?? 0);
+    // This row's part of every cost. Each cost is a sum over rows, so the parts
+    // add up to the totals below and the rows' nets to the net. With books and
+    // other things lent together the car share is one visit-weighted average,
+    // so each row's trips use that average, not the row's own share.
+    const tripsKg = p.transportOn ? visits * perTripKg - shopVisits * perShopKg : 0;
+    const opsKg = p.opsOn ? opsCount * p.opEf : 0;
     return {
       ...row,
       // The items per visit this row was counted with: its own, or the list's.
@@ -70,12 +81,15 @@ export function calculate(p) {
       potential: row.count * row.lca,
       replacing,
       purchasesAvoided,
-      avoided: purchasesAvoided * row.lca,
-      visits: row.count * perVisit,
-      shopVisits: purchasesAvoided * perVisit,
+      avoided,
+      visits,
+      shopVisits,
       // What the operation handles beyond what a shop would have handled anyway.
-      opsCount: row.count - purchasesAvoided,
-      repair: row.count * (row.repairKg ?? 0),
+      opsCount,
+      repair,
+      tripsKg,
+      opsKg,
+      net: avoided - tripsKg - opsKg - repair,
     };
   });
   const sum = (k) => rows.reduce((a, x) => a + x[k], 0);

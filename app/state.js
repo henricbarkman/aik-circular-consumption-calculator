@@ -54,3 +54,28 @@ export function embedFromLink(search) {
 export function methodFromLink(how, methods, current) {
   return Object.hasOwn(methods, how ?? '') ? how : current;
 }
+
+/**
+ * Which layout for many product types the link asks for (vy=a|b|c), 'a' when
+ * none. A: the whole sentence, the table under the chart. B: a short sentence
+ * from MANY types, the table under the chart. C: a short sentence, the table
+ * right under it. The inline script in index.html applies the same rule.
+ * @param {string} search  location.search
+ */
+export function variantFromLink(search) {
+  const v = new URLSearchParams(search).get('vy');
+  return v === 'b' || v === 'c' ? v : 'a';
+}
+
+/** From this many product types the short sentence replaces the long one. */
+export const MANY = 4;
+
+/**
+ * Whether the sentence names the product types one by one, or sums them up and
+ * leaves them to the table.
+ * @param {'a'|'b'|'c'} variant
+ * @param {number} types  product types in the sentence, counted or not
+ */
+export function shortSentence(variant, types) {
+  return variant !== 'a' && types >= MANY;
+}

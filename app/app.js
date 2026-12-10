@@ -3,7 +3,8 @@
 import { CATEGORIES, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
-import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink } from './state.js?v=dev';
+import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, variantFromLink, shortSentence } from './state.js?v=dev';
+import { csvText, decimal, orderRows } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -226,10 +227,14 @@ const plain = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(12).replace(/\
 // Embedded on another site (inbaddad=1). Only the address bar keeps the flag, so
 // a reload stays embedded; copied links and the link to the full page drop it.
 const embedded = embedFromLink(location.search);
+// The layout for many product types, while Henric chooses between them. Like the
+// embed flag it stays in the address bar only, never in a copied link.
+const variant = variantFromLink(location.search);
 
-function linkForState({ embed = false } = {}) {
+function linkForState({ embed = false, bar = false } = {}) {
   const q = new URLSearchParams({ rader: counted().map((r) => `${r.category}.${r.count}`).join(','), hur: state.method });
   if (embed) q.set('inbaddad', '1');
+  if (bar && variant !== 'a') q.set('vy', variant);
   if (!state.transportOn) q.set('resor_med', '0');
   if (!state.opsOn) q.set('drift_med', '0');
   for (const [key, v] of Object.entries(state.overrides)) {
@@ -254,8 +259,27 @@ function optionsFor(rowIndex) {
     .map((c) => `<option value="${c.id}"${c.id === state.rows[rowIndex].category ? ' selected' : ''}>${c.plural}</option>`).join('');
 }
 
+// With many product types (vy b and c) the sentence sums them up, and the table
+// per product type is where they are read and changed.
+const isShort = () => shortSentence(variant, state.rows.length);
+
+function summaryText() {
+  const total = counted().reduce((a, r) => a + r.count, 0);
+  // "i 12 sorter" holds together when the headline wraps.
+  return `${total.toLocaleString('sv-SE')} produkter i\u00a0${state.rows.length}\u00a0sorter`;
+}
+
 function fillSentence() {
   const n = state.rows.length;
+  if (isShort()) {
+    sentence.innerHTML = `<button type="button" class="slot-sum" id="btn-sorts" aria-describedby="persort-h"><span>${summaryText()}</span></button>`;
+    inMethod.innerHTML = Object.values(METHODS).map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
+    inMethod.value = state.method;
+    $('ask-h1').classList.remove('is-list');
+    addBtn.hidden = true;
+    sizeSlots();
+    return;
+  }
   sentence.innerHTML = state.rows.map((row, i) => {
     const sep = i === 0 ? '' : i === n - 1 ? ' och ' : ', ';
     const c = catById[row.category];
@@ -275,10 +299,7 @@ function fillSentence() {
 // there is always something to calculate. Typing a count changes that without
 // redrawing the sentence, so this runs on both.
 function updateRemovable() {
-  const many = counted().length > 1;
-  for (const b of sentence.querySelectorAll('[data-remove]')) {
-    b.hidden = !(state.rows[Number(b.dataset.remove)].count == null || many);
-  }
+  for (const b of sentence.querySelectorAll('[data-remove]')) b.hidden = !canRemove(Number(b.dataset.remove));
 }
 
 const measureCtx = document.createElement('canvas').getContext('2d');
@@ -292,9 +313,29 @@ function sizeSlots() {
   for (const el of $('ask-h1').querySelectorAll('.slot')) {
     const em = parseFloat(getComputedStyle(el).fontSize);
     if (el.tagName === 'INPUT') el.style.width = `${textWidth(el, String(el.value || el.placeholder || '0')) + em * 0.2}px`;
-    else el.style.width = `${textWidth(el, el.options[el.selectedIndex]?.text ?? '') + em * 0.72}px`;
+    else if (el.tagName === 'SELECT') el.style.width = `${textWidth(el, el.options[el.selectedIndex]?.text ?? '') + em * 0.72}px`;
   }
 }
+
+// A count changed somewhere else, in the table: show it in the sentence too,
+// except in the field being typed in.
+function syncSentence() {
+  if (isShort()) {
+    const b = $('btn-sorts')?.firstElementChild;
+    if (b) b.textContent = summaryText();
+    return;
+  }
+  let moved = false;
+  for (const el of sentence.querySelectorAll('input[data-row]')) {
+    const want = String(state.rows[Number(el.dataset.row)]?.count ?? '');
+    if (el !== document.activeElement && el.value !== want) { el.value = want; moved = true; }
+  }
+  if (moved) sizeSlots();
+}
+
+// A row without a count can always go. A row with one can go while another
+// row has a count too, so there is always something to calculate.
+const canRemove = (i) => state.rows.length > 1 && (state.rows[i].count == null || counted().length > 1);
 
 sentence.addEventListener('input', (e) => {
   const i = Number(e.target.dataset.row);
@@ -314,6 +355,7 @@ sentence.addEventListener('change', (e) => {
   sentence.querySelector(`select[data-row="${i}"]`)?.focus();
 });
 sentence.addEventListener('click', (e) => {
+  if (e.target.closest('#btn-sorts')) return showSorts();
   const b = e.target.closest('[data-remove]');
   if (!b) return;
   state.rows.splice(Number(b.dataset.remove), 1);
@@ -492,22 +534,28 @@ inMethod.addEventListener('change', () => {
 
 // ---------- Rendering ----------
 
-let openField = null;
+// The one editor open, and where: in the steps or in the table per product
+// type. The same number has a chip in both, and only the one clicked opens.
+let open = null;
+const isOpen = (key, where) => open?.key === key && open.where === where;
+const idOf = (key, where) => `${where}-${key.replace(':', '-')}`;
+const atEditor = (key, where) => `[data-editor="${key}"][data-where="${where}"]`;
+const atChip = (key, where) => `.chip[data-field="${key}"][data-where="${where}"]`;
 
-function chip(key) {
+function chip(key, where = 'steps') {
   const f = field(key);
   const { d, c } = spec(key);
-  const expanded = openField === key;
-  return `<button type="button" class="chip" data-field="${key}" data-kind="${f.kind}" aria-expanded="${expanded}" aria-controls="editor-${key.replace(':', '-')}" aria-label="${d.label(c)}: ${d.chip(f.value)}. Öppna för källa och ändra.">${d.chip(f.value)}</button>`;
+  return `<button type="button" class="chip" data-field="${key}" data-where="${where}" data-kind="${f.kind}" aria-expanded="${isOpen(key, where)}" aria-controls="editor-${idOf(key, where)}" aria-label="${d.label(c)}: ${d.chip(f.value)}. Öppna för källa och ändra.">${d.chip(f.value)}</button>`;
 }
 
-function editor(key) {
+function editor(key, where = 'steps') {
   const f = field(key);
   const { d, c } = spec(key);
-  const hidden = openField === key ? '' : 'hidden';
-  return `<div class="editor" id="editor-${key.replace(':', '-')}" data-editor="${key}" ${hidden}>
-    <label for="in-${key.replace(':', '-')}">${d.label(c)}</label>
-    <div class="editor-fields"><span>${d.unit}<input id="in-${key.replace(':', '-')}" type="number" min="${d.min}" max="${d.max}" step="${d.step ?? 1}" value="${f.value ?? ''}"></span></div>
+  const hidden = isOpen(key, where) ? '' : 'hidden';
+  const id = idOf(key, where);
+  return `<div class="editor" id="editor-${id}" data-editor="${key}" data-where="${where}" ${hidden}>
+    <label for="in-${id}">${d.label(c)}</label>
+    <div class="editor-fields"><span>${d.unit}<input id="in-${id}" data-keep="editor:${where}:${key}" type="number" min="${d.min}" max="${d.max}" step="${d.step ?? 1}" value="${f.value ?? ''}"></span></div>
     <p class="editor-msg" role="alert"></p>
     <p class="editor-source">${provenanceText(f)}</p>
     <div class="editor-actions">
@@ -515,6 +563,23 @@ function editor(key) {
       <button type="button" class="btn btn--solid" data-close="${key}">Klar</button>
     </div>
   </div>`;
+}
+
+// Redraws a part of the page and puts back the number field being typed in, as
+// it was, text and caret included. A number field cannot hand back "1." as
+// text, so rebuilding it would lose the dot. Only a field still on screen after
+// the redraw comes back: after Klar or Escape the editor is closing.
+function redraw(container, html) {
+  const active = document.activeElement;
+  const typing = active?.tagName === 'INPUT' && active.dataset.keep && container.contains(active) ? active : null;
+  const caret = typing ? (() => { try { return typing.selectionStart; } catch { return null; } })() : null;
+  container.innerHTML = html;
+  if (!typing) return;
+  const fresh = container.querySelector(`[data-keep="${CSS.escape(typing.dataset.keep)}"]`);
+  if (!fresh || fresh.closest('[hidden]')) return;
+  fresh.replaceWith(typing);
+  typing.focus();
+  try { if (caret != null) typing.setSelectionRange(caret, caret); } catch { /* number inputs have no selection API */ }
 }
 
 function provenanceText(f) {
@@ -539,12 +604,14 @@ function render() {
   renderResult(res);
   renderBars(res);
   renderSteps(res);
+  renderSorts(res);
   renderTables();
+  syncSentence();
   $('sticky-figure').textContent = mass(res.net);
   $('method-note').hidden = !isLoan();
   $('method-note').textContent = methodNote();
   // The address bar always holds the calculation on screen, without piling up history.
-  history.replaceState(null, '', linkForState({ embed: embedded }));
+  history.replaceState(null, '', linkForState({ embed: embedded, bar: true }));
   if (embedded) $('embed-full').href = linkForState();
 }
 
@@ -623,7 +690,7 @@ function basisSentence(html) {
   // The span moves only what the sources disagree on: new products, and for a repair the repair itself.
   const what = isRepair() ? 'för nya produkter och lagningar' : isLoan() ? `för nya produkter och ${part}` : 'för nya produkter';
   if (!own.length) {
-    return `Uträkningen utgår från ${one ? `ett typiskt värde för ${one.singular}` : 'ett typiskt värde för varje sorts produkt'}. Med källornas lägsta och högsta värden ${what} blir nettot ${b(massRange(span.low, span.high))}. Vet ni mer om era produkter, ändra värdet i steg 1.`;
+    return `Uträkningen utgår från ${one ? `ett typiskt värde för ${one.singular}` : 'ett typiskt värde för varje sorts produkt'}. Med källornas lägsta och högsta värden ${what} blir nettot ${b(massRange(span.low, span.high))}. Vet ni mer om era produkter, ändra värdet ${rows.length > 1 ? 'i tabellen per sort eller ' : ''}i steg 1.`;
   }
   const list = own.map((r) => catById[r.category].plural);
   const named = list.length > 1 ? `${list.slice(0, -1).join(', ')} och ${list.at(-1)}` : list[0];
@@ -687,11 +754,14 @@ function roundedEnd(x, y, w, h, r) {
 
 const op = (s) => ` <span class="op">${s}</span> `;
 const res$ = (s) => `<span class="res">${s}</span>`;
+// One line per product type, set closer together than separate equations, so a
+// long list reads as one column.
+const eqRows = (lines) => `<div class="eq-rows">${lines.map((l) => `<p class="equation">${l}</p>`).join('')}</div>`;
 
 // The trips step. The share of the trip is its own line, so it is seen and can
 // be changed. A visit with no trips, as for a loan used on the spot, says so in
 // one line instead of a column of zeros.
-function transportStep(res, { visitTerms, shopTerms, listNote, perKeys, listPer }) {
+function transportStep(res, { visitBlock, shopBlock, listNote, perKeys, listPer }) {
   const toggle = `<label class="switch"><input type="checkbox" data-toggle="transportOn" ${state.transportOn ? 'checked' : ''}> Räkna med resorna</label>`;
   const step = { title: 'Resorna till och från', off: !state.transportOn };
   if (state.transportOn && field('trips').value === 0) {
@@ -704,10 +774,10 @@ function transportStep(res, { visitTerms, shopTerms, listNote, perKeys, listPer 
   }
   const body = state.transportOn ? `<p class="equation">${chip('carPct')} åker bil${op('×')}${chip('trips')}${op('×')}${chip('km')}${op('×')}${chip('carEf')}${op('=')}${num(res.perTripFullKg)} kg per besök för hela resan</p>
     <p class="equation">${num(res.perTripFullKg)} kg${op('×')}${chip('tripPct')} av resan räknas på besöket${op('=')}${num(res.perTripKg)} kg per besök</p>
-    <p class="equation">${visitTerms}${op('=')}${num(res.visits)} besök</p>
+    ${visitBlock}
     ${listNote}
     <p class="equation">${num(res.visits)} besök${op('×')}${num(res.perTripKg)} kg${op('=')}${res.tripsCredit > 0 ? mass(res.tripsGross) : res$(mass(res.transportKg))}</p>
-    ${res.tripsCredit > 0 ? `<p class="equation">${shopTerms}${op('=')}${num(res.shopVisits)} butiksbesök som slapp göras</p>
+    ${res.tripsCredit > 0 ? `${shopBlock}
     <p class="equation">${num(res.shopVisits)} butiksbesök${op('×')}${num(res.perShopKg)} kg för ${res.shopTrips === 1 ? 'en resa' : `${num(res.shopTrips)} resor`}${op('=')}${mass(res.tripsCredit)}</p>
     <p class="equation">${mass(res.tripsGross)}${op('−')}${mass(res.tripsCredit)}${op('=')}${res$(mass(res.transportKg))}</p>` : ''}` : '<p>Resorna räknas inte med.</p>';
   return {
@@ -727,14 +797,21 @@ function renderSteps(res) {
 
   const w = loanWords();
   const listPer = res.itemsPerVisit;
-  const potentialLines = res.rows.map((r) => `<p class="equation">${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('×')}${chip(`lca:${r.category}`)}${op('=')}${res$(mass(r.potential))}</p>`).join('');
-  // With items per visit for the whole list, one division replaces the one per row.
-  const visitTerms = listPer != null
-    ? `${total} föremål${op('÷')}${chip('itemsPerVisit')} per besök för hela listan`
-    : res.rows.map((r) => `${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('÷')}${chip(`itemsPerTrip:${r.category}`)} per besök`).join(op('+'));
-  const shopTerms = listPer != null
-    ? `${num(res.purchasesAvoided)} nyköp${op('÷')}${num(listPer)} per besök`
-    : res.rows.map((r) => `${num(r.purchasesAvoided)} ${catById[r.category].plural}${op('÷')}${num(r.perVisitUsed)} per besök`).join(op('+'));
+  const potentialLines = eqRows(res.rows.map((r) => `${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('×')}${chip(`lca:${r.category}`)}${op('=')}${res$(mass(r.potential))}`));
+  // With items per visit for the whole list, one division replaces the one per
+  // row. Several rows get a line each and a sum, instead of one long run-on.
+  const visitBlock = listPer != null
+    ? `<p class="equation">${total} föremål${op('÷')}${chip('itemsPerVisit')} per besök för hela listan${op('=')}${num(res.visits)} besök</p>`
+    : many
+      ? `${eqRows(res.rows.map((r) => `${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('÷')}${chip(`itemsPerTrip:${r.category}`)} per besök${op('=')}${num(r.visits)} besök`))}
+        <p class="equation">Tillsammans ${num(res.visits)} besök</p>`
+      : `<p class="equation">${res.rows.map((r) => `${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('÷')}${chip(`itemsPerTrip:${r.category}`)} per besök`).join('')}${op('=')}${num(res.visits)} besök</p>`;
+  const shopBlock = listPer != null
+    ? `<p class="equation">${num(res.purchasesAvoided)} nyköp${op('÷')}${num(listPer)} per besök${op('=')}${num(res.shopVisits)} butiksbesök som slapp göras</p>`
+    : many
+      ? `${eqRows(res.rows.map((r) => `${num(r.purchasesAvoided)} ${catById[r.category].plural}${op('÷')}${num(r.perVisitUsed)} per besök${op('=')}${num(r.shopVisits)}`))}
+        <p class="equation">Tillsammans ${num(res.shopVisits)} butiksbesök som slapp göras</p>`
+      : `<p class="equation">${res.rows.map((r) => `${num(r.purchasesAvoided)} ${catById[r.category].plural}${op('÷')}${num(r.perVisitUsed)} per besök`).join('')}${op('=')}${num(res.shopVisits)} butiksbesök som slapp göras</p>`;
   const listNote = !many ? ''
     : listPer != null
       ? '<p>Talet för hela listan gäller i stället för varje sorts eget tal per besök. Återställ det för att räkna varje sort för sig igen.</p>'
@@ -756,13 +833,13 @@ function renderSteps(res) {
     isLoan() ? {
       title: `Men ${w.ett} ersätter bara en del av ett nyköp`,
       body: `<p class="equation">${chip('replacementPct')} av ${total} ${w.many}${op('=')}${num(res.replacing)} ${w.many} där ${w.who} annars hade haft en egen</p>
-        ${res.rows.map((r) => `<p class="equation">${num(r.replacing)} ${catById[r.category].plural}${op('×')}${chip(`loans:${r.category}`)} av ett nyköp${op('×')}${num(r.lca)} kg${op('=')}${res$(mass(r.avoided))}</p>`).join('')}
+        ${eqRows(res.rows.map((r) => `${num(r.replacing)} ${catById[r.category].plural}${op('×')}${chip(`loans:${r.category}`)} av ett nyköp${op('×')}${num(r.lca)} kg${op('=')}${res$(mass(r.avoided))}`))}
         ${many ? `<p class="equation">Tillsammans ${res$(mass(res.avoided))} undvikna utsläpp</p>` : ''}
         <details class="why"><summary>Varför bara en del?</summary><p>Den som har en egen sak använder den många gånger, så ${w.ett} ersätter bara en del av ett köp. Används en egen sak nio gånger under sin livstid, motsvarar ${w.ett} en niondel av ett nyköp. ${shareWhy} Vet ni mer om dem som ${state.method === 'rent' ? 'hyr' : 'lånar'} hos er, ändra talen.</p></details>`,
       editors: ['replacementPct', ...res.rows.map((r) => `loans:${r.category}`)],
     } : isRepair() ? {
       title: 'Men alla lagningar ersätter inte ett nyköp',
-      body: `${res.rows.map((r) => `<p class="equation">${chip(`share:${r.category}`)} av ${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('×')}${num(r.lca)} kg${op('=')}${res$(mass(r.avoided))}</p>`).join('')}
+      body: `${eqRows(res.rows.map((r) => `${chip(`share:${r.category}`)} av ${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('×')}${num(r.lca)} kg${op('=')}${res$(mass(r.avoided))}`))}
         ${many ? `<p class="equation">Tillsammans ${res$(mass(res.avoided))} undvikna utsläpp</p>` : ''}
         <p>Räkna bara lagningar som blev klara. På reparationskaféer lyckas ungefär två av tre.</p>
         <details class="why"><summary>Varför inte alla?</summary><p>En del trasiga saker hade fått ligga kvar, eller ersatts av något begagnat. För kläder har WRAP frågat kunderna: 82 procent av lagningarna ersatte ett nyköp. För annat räknar metoden med hälften, som reparationskaféernas egna beräkningar gör. Mätningarna frågar om köpet, inte om hur länge den lagade saken håller, så en lagning som snart går sönder igen räknas som en hel. Vet ni mer, ändra andelen.</p></details>`,
@@ -776,12 +853,12 @@ function renderSteps(res) {
     },
     ...(isRepair() ? [{
       title: 'Själva lagningen',
-      body: `${res.rows.map((r) => `<p class="equation">${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('×')}${chip(`repairKg:${r.category}`)}${op('=')}${res$(mass(r.repair))}</p>`).join('')}
+      body: `${eqRows(res.rows.map((r) => `${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}${op('×')}${chip(`repairKg:${r.category}`)}${op('=')}${res$(mass(r.repair))}`))}
         ${many ? `<p class="equation">Tillsammans ${res$(mass(res.repairKg))}</p>` : ''}
         <p>Reservdelar och material. Räknas för varje lagning: ett nyköp hade inte behövt delarna, så de tillkommer oavsett. Verkstadens lokaler och el räknas i driften.</p>`,
       editors: res.rows.map((r) => `repairKg:${r.category}`),
     }] : []),
-    transportStep(res, { visitTerms, shopTerms, listNote, perKeys, listPer }),
+    transportStep(res, { visitBlock, shopBlock, listNote, perKeys, listPer }),
     {
       title: `Driften av ${isRepair() ? 'verkstaden' : isLoan() ? w.service : 'butiken'}`,
       off: !state.opsOn,
@@ -798,37 +875,15 @@ function renderSteps(res) {
     },
   ];
 
-  // Only an input being typed in, in the editor that stays open, is kept. After
-  // Klar, Escape or Återställ focus is on a button or the editor is closing, and
-  // the fresh render must win, or the old number and the open box stay on screen.
-  const active = document.activeElement;
-  const typing = active?.tagName === 'INPUT' && active.closest?.('[data-editor]');
-  const keep = typing && typing.dataset.editor === openField ? typing : null;
-  const typingInput = keep && active;
-  const caret = typingInput?.selectionStart ?? null;
-
-  $('steps').innerHTML = steps.map((s) => `<li class="step${s.total ? ' step--total' : ''}${s.off ? ' is-off' : ''}">
-      <div class="step-body"><h3>${s.title}</h3>${s.body}${(s.editors ?? []).map(editor).join('')}</div>
-    </li>`).join('');
-
-  // Put the editor being typed in back as it was, text and caret included, and
-  // take only its source line and reset button from the fresh render. A number
-  // input cannot hand back "1." as text, so rebuilding it would lose the dot.
-  if (keep) {
-    const fresh = document.querySelector(`[data-editor="${keep.dataset.editor}"]`);
-    if (fresh) {
-      keep.querySelector('.editor-source').innerHTML = fresh.querySelector('.editor-source').innerHTML;
-      keep.querySelector('[data-reset]').disabled = fresh.querySelector('[data-reset]').disabled;
-      fresh.replaceWith(keep);
-      typingInput.focus();
-      try { if (caret != null) typingInput.setSelectionRange(caret, caret); } catch { /* number inputs have no selection API */ }
-    }
-  }
+  redraw($('steps'), steps.map((s) => `<li class="step${s.total ? ' step--total' : ''}${s.off ? ' is-off' : ''}">
+      <div class="step-body"><h3>${s.title}</h3>${s.body}${(s.editors ?? []).map((k) => editor(k)).join('')}</div>
+    </li>`).join(''));
 }
 
-function renderTables() {
+// Every number the calculation used, in the order the steps use them.
+function sourceKeys() {
   const inUse = counted();
-  const keys = [
+  return [
     ...inUse.map((r) => `lca:${r.category}`),
     ...(isRepair() ? inUse.flatMap((r) => [`share:${r.category}`, `repairKg:${r.category}`]) : ['replacementPct']),
     ...(isLoan() ? inUse.map((r) => `loans:${r.category}`) : []),
@@ -839,7 +894,10 @@ function renderTables() {
     ]),
     'opEf',
   ];
-  const rows = keys.map((key) => {
+}
+
+function renderTables() {
+  const rows = sourceKeys().map((key) => {
     const f = field(key);
     const { d, c } = spec(key);
     return `<tr><td>${d.label(c)}</td><td class="num">${d.chip(f.value)}</td><td><span class="kindtag"><span class="mark mark--${f.kind}"></span>${kindName(f.kind)}</span></td><td>${provenanceText(f)}</td></tr>`;
@@ -855,60 +913,319 @@ function kindName(kind) {
   return { source: 'Källa', assumption: 'Antagande', user: 'Ditt värde', example: 'Exempelvärde' }[kind];
 }
 
-// ---------- Interaction in the steps ----------
+// ---------- The table per product type ----------
+//
+// What each product type adds to the net, side by side, with its count and its
+// own numbers editable in its row. Trips and operations are shared costs; each
+// type carries the part its visits and items cause (calc.js), so the rows add
+// up to the net in the answer.
 
-$('steps').addEventListener('click', (e) => {
-  const chipEl = e.target.closest('.chip');
-  if (chipEl) {
-    const key = chipEl.dataset.field;
-    openField = openField === key ? null : key;
+const sortsTable = $('sorts-table');
+let sortBy = { key: 'net', dir: -1 };
+// The order on screen. It stays put while someone types or edits in the table,
+// so a row never jumps away from under the cursor; it catches up when they leave.
+let order = [];
+const openSorts = new Set();
+
+// The numbers that belong to one product type, as the method uses them now.
+function sortKeys(cat) {
+  return [
+    `lca:${cat}`,
+    ...(isLoan() ? [`loans:${cat}`] : []),
+    ...(isRepair() ? [`share:${cat}`, `repairKg:${cat}`] : []),
+    ...(listPerVisit() == null && state.transportOn && field('trips').value > 0 ? [`itemsPerTrip:${cat}`] : []),
+  ];
+}
+const ownKeys = (cat) => Object.keys(state.overrides).filter((k) => k.endsWith(`:${cat}`));
+const nf0 = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 });
+const kg = (x) => nf0.format(Math.round(x) || 0);
+// Per item: two significant digits are as many as the sources carry.
+const perItem = (x) => (Math.abs(x) >= 10 ? nf0.format(Math.round(x)) : new Intl.NumberFormat('sv-SE', { maximumSignificantDigits: 2 }).format(x));
+
+function sortData(res) {
+  const byCat = new Map(res.rows.map((r) => [r.category, r]));
+  return state.rows.map((row) => {
+    const r = byCat.get(row.category);
+    return {
+      category: row.category,
+      name: catById[row.category].plural,
+      count: row.count,
+      avoided: r?.avoided ?? null,
+      costs: r ? r.tripsKg + r.opsKg + r.repair : null,
+      net: r?.net ?? null,
+      perItem: r ? r.net / r.count : null,
+    };
+  });
+}
+
+function renderSorts(res) {
+  const section = $('persort');
+  section.hidden = state.rows.length < 2;
+  if (section.hidden) { order = []; return; }
+
+  const data = sortData(res);
+  const cats = data.map((d) => d.category);
+  const working = sortsTable.contains(document.activeElement);
+  const same = order.length === cats.length && cats.every((c) => order.includes(c));
+  if (!working || !same) order = orderRows(data, sortBy.key, sortBy.dir).map((d) => d.category);
+  const byCat = new Map(data.map((d) => [d.category, d]));
+  const shown = order.map((c) => byCat.get(c));
+
+  const costLabel = isRepair() ? 'Lagning, resor och drift' : 'Resor och drift';
+  const cols = [
+    { key: 'name', label: 'Sort' },
+    { key: 'count', label: isLoan() ? cap(loanWords().many) : 'Antal' },
+    { key: 'avoided', label: 'Undviket', unit: 'kg', opt: true },
+    { key: 'costs', label: isRepair() ? 'Lagning, resor, drift' : 'Resor, drift', unit: 'kg', opt: true },
+    { key: 'net', label: 'Netto', unit: 'kg' },
+    { key: 'perItem', label: 'Per styck', unit: 'kg netto' },
+  ];
+  const head = cols.map((c) => {
+    const on = sortBy.key === c.key;
+    const aria = on ? (sortBy.dir > 0 ? 'ascending' : 'descending') : 'none';
+    return `<th scope="col" class="${c.key === 'name' ? '' : 'num'}${c.opt ? ' opt' : ''}" aria-sort="${aria}"><button type="button" class="sort-by${on ? ' is-on' : ''}" data-sort="${c.key}">${c.label}<span class="sort-arrow" aria-hidden="true">${on ? (sortBy.dir > 0 ? '↑' : '↓') : ''}</span>${c.unit ? `<span class="th-unit">${c.unit}</span>` : ''}</button></th>`;
+  }).join('');
+
+  const max = Math.max(1, ...data.map((d) => Math.abs(d.net ?? 0)));
+  const body = shown.map((d) => {
+    const c = catById[d.category];
+    const i = state.rows.findIndex((r) => r.category === d.category);
+    const own = ownKeys(d.category).length > 0;
+    const isOpenRow = openSorts.has(d.category);
+    const dash = '<span class="none">–</span>';
+    const bar = d.net == null ? '' : `<span class="netbar${d.net < 0 ? ' is-neg' : ''}" style="width:${Math.max(1.5, (Math.abs(d.net) / max) * 100)}%"></span>`;
+    const keys = sortKeys(d.category);
+    const detail = `<tr class="sort-detail" id="sort-detail-${d.category}"${isOpenRow ? '' : ' hidden'}><td colspan="8">
+        <div class="sort-fields">${keys.map((k) => {
+          const { d: fd } = spec(k);
+          return `<p class="sort-field"><span>${fd.label(c)}</span>${chip(k, 'sorts')}</p>`;
+        }).join('')}</div>
+        ${keys.map((k) => editor(k, 'sorts')).join('')}
+        ${d.net != null ? `<p class="sort-sum">${d.count.toLocaleString('sv-SE')} ${c.plural}: ${mass(d.avoided)} undvikna utsläpp${op('−')}${mass(d.costs)} ${costLabel.toLowerCase()}${op('=')}<b>${mass(d.net)}</b> netto.</p>` : ''}
+        ${own ? `<button type="button" class="linkbtn sort-reset" data-reset-sort="${d.category}">Återställ talen för ${c.plural}</button>` : ''}
+      </td></tr>`;
+    return `<tr class="sort-row${isOpenRow ? ' is-open' : ''}">
+      <th scope="row"><button type="button" class="sort-toggle" data-toggle-sort="${d.category}" aria-expanded="${isOpenRow}" aria-controls="sort-detail-${d.category}"><span class="sort-caret" aria-hidden="true"></span>${c.plural}</button>${own ? '<span class="mark mark--user" role="img" aria-label="har egna värden"></span>' : ''}</th>
+      <td class="num"><input class="count-in" type="number" inputmode="numeric" min="1" step="1" data-count="${d.category}" data-keep="count:${d.category}" aria-label="Antal ${c.plural}" placeholder="antal" value="${d.count ?? ''}"></td>
+      <td class="num opt">${d.avoided == null ? dash : kg(d.avoided)}</td>
+      <td class="num opt">${d.costs == null ? dash : kg(d.costs)}</td>
+      <td class="num net">${d.net == null ? dash : kg(d.net)}</td>
+      <td class="num">${d.perItem == null ? dash : perItem(d.perItem)}</td>
+      <td class="bar-cell opt" aria-hidden="true">${bar}</td>
+      <td class="rm-cell">${canRemove(i) ? `<button type="button" class="row-remove" data-remove-sort="${d.category}" aria-label="Ta bort ${c.plural}">×</button>` : ''}</td>
+    </tr>${detail}`;
+  }).join('');
+
+  const foot = `<tr><th scope="row">Tillsammans</th><td class="num">${res.count.toLocaleString('sv-SE')}</td><td class="num opt">${kg(res.avoided)}</td><td class="num opt">${kg(res.transportKg + res.opsKg + res.repairKg)}</td><td class="num net">${kg(res.net)}</td><td class="num">${res.count ? perItem(res.net / res.count) : ''}</td><td class="opt"></td><td></td></tr>`;
+
+  redraw(sortsTable, `<thead><tr>${head}<th class="opt"><span class="visually-hidden">Andel av nettot</span></th><th><span class="visually-hidden">Ta bort</span></th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`);
+
+  $('persort-intro').textContent = `Alla tal i kilo koldioxidekvivalenter. Resor och drift delas mellan sorterna efter hur många besök och ${isLoan() ? loanWords().many : 'föremål'} var och en står för, så raderna blir tillsammans nettot. Ändra antalet direkt i tabellen, eller öppna en sort för att se och ändra dess egna tal.`;
+  const mixedCars = isLoan() && METHODS[state.method].libraryCarShare && counted().some((r) => r.category === 'bocker') && counted().some((r) => r.category !== 'bocker') && !Object.hasOwn(state.overrides, 'carPct');
+  $('persort-note').textContent = mixedCars ? `Andelen bil är ett snitt för hela listan (${num(field('carPct').value)} %), så resorna för varje sort räknas med samma andel, också för böckerna.` : '';
+
+  const left = CATEGORIES.filter((c) => !state.rows.some((r) => r.category === c.id));
+  const add = $('sorts-add');
+  add.hidden = !left.length;
+  add.innerHTML = `<option value="">+ Lägg till en sort</option>${left.map((c) => `<option value="${c.id}">${c.plural}</option>`).join('')}`;
+}
+
+function showSorts() {
+  const h = $('persort-h');
+  h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  h.focus({ preventScroll: true });
+}
+
+sortsTable.addEventListener('click', (e) => {
+  const by = e.target.closest('[data-sort]');
+  if (by) {
+    const key = by.dataset.sort;
+    sortBy = sortBy.key === key ? { key, dir: -sortBy.dir } : { key, dir: key === 'name' ? 1 : -1 };
+    order = [];
     render();
-    // Opening moves focus into the editor; closing puts it back on the chip.
-    document.querySelector(openField ? `[data-editor="${key}"] input` : `.chip[data-field="${key}"]`)?.focus();
+    sortsTable.querySelector(`[data-sort="${key}"]`)?.focus();
     return;
   }
-  const reset = e.target.closest('[data-reset]');
+  const t = e.target.closest('[data-toggle-sort]');
+  if (t) {
+    const cat = t.dataset.toggleSort;
+    if (openSorts.has(cat)) {
+      openSorts.delete(cat);
+      if (open?.where === 'sorts' && open.key.endsWith(`:${cat}`)) open = null;
+    } else openSorts.add(cat);
+    render();
+    sortsTable.querySelector(`[data-toggle-sort="${cat}"]`)?.focus();
+    return;
+  }
+  const rm = e.target.closest('[data-remove-sort]');
+  if (rm) {
+    const cat = rm.dataset.removeSort;
+    const i = state.rows.findIndex((r) => r.category === cat);
+    if (i < 0 || !canRemove(i)) return;
+    state.rows.splice(i, 1);
+    openSorts.delete(cat);
+    if (open?.key.endsWith(`:${cat}`)) open = null;
+    pruneOverrides(); fillSentence(); render();
+    ($('persort').hidden ? addBtn : $('persort-h')).focus();
+    return;
+  }
+  const reset = e.target.closest('[data-reset-sort]');
   if (reset) {
-    const key = reset.dataset.reset;
-    delete state.overrides[key]; render();
-    document.querySelector(`[data-editor="${key}"] input`)?.focus();
-    return;
-  }
-  const close = e.target.closest('[data-close]');
-  if (close) {
-    const key = close.dataset.close;
-    openField = null; render();
-    document.querySelector(`.chip[data-field="${key}"]`)?.focus();
+    const cat = reset.dataset.resetSort;
+    for (const k of ownKeys(cat)) delete state.overrides[k];
+    render();
+    sortsTable.querySelector(`[data-toggle-sort="${cat}"]`)?.focus();
   }
 });
+
+sortsTable.addEventListener('input', (e) => {
+  const cat = e.target.dataset.count;
+  if (!cat) return;
+  const row = state.rows.find((r) => r.category === cat);
+  const n = parseCount(e.target.value);
+  if (row && n) { row.count = n; updateRemovable(); render(); }
+});
+sortsTable.addEventListener('change', (e) => {
+  const cat = e.target.dataset.count;
+  // Leaving a blank or half-typed count shows the number the calculation uses.
+  if (cat) e.target.value = state.rows.find((r) => r.category === cat)?.count ?? '';
+});
+// The rows take their new order once focus has left the table. Checked after the
+// event: a redraw moves the field being typed in, and focus comes straight back.
+sortsTable.addEventListener('focusout', () => {
+  setTimeout(() => {
+    if (sortsTable.contains(document.activeElement) || $('persort').hidden) return;
+    const want = orderRows(sortData(calculate(inputs())), sortBy.key, sortBy.dir).map((d) => d.category);
+    if (want.join() !== order.join()) { order = []; render(); }
+  });
+});
+
+$('sorts-add').addEventListener('change', (e) => {
+  const cat = e.target.value;
+  if (!cat || state.rows.some((r) => r.category === cat)) return;
+  // No made-up count: the new row counts once someone types how many.
+  state.rows.push({ category: cat, count: null });
+  pruneOverrides(); fillSentence(); render();
+  sortsTable.querySelector(`[data-count="${cat}"]`)?.focus();
+});
+
+// ---------- The spreadsheet ----------
+
+function sourceText(key) {
+  const x = field(key);
+  if (x.kind === 'user') return `Eget värde. Utgångsläget var ${x.def.value == null ? 'att räkna varje sort för sig' : num(x.def.value)}.`;
+  if (x.kind === 'source' && x.def.sources?.length) return `Källa: ${x.def.sources.map((q) => `${q.org} ${q.year}, ${q.url}`).join('; ')}`;
+  if (x.kind === 'assumption') return `Antagande i metoden. ${String(x.def.why ?? '').replace(/<[^>]+>/g, '')}`.trim();
+  return 'Exempelvärde utan källa';
+}
+
+function spreadsheet() {
+  const res = calculate(inputs());
+  const repair = isRepair();
+  const w = loanWords();
+  const head = ['Sort', isLoan() ? `Antal ${w.many}` : 'Antal', 'Utsläpp från en ny (kg)', 'Om allt köpts nytt (kg)', 'Undvikna utsläpp (kg)',
+    ...(repair ? ['Lagningen (kg)'] : []), 'Resor (kg)', 'Drift (kg)', 'Netto (kg)', 'Netto per styck (kg)'];
+  const line = (name, r, lca) => [name, r.count, lca, decimal(r.potential), decimal(r.avoided),
+    ...(repair ? [decimal(r.repair)] : []), decimal(r.tripsKg), decimal(r.opsKg), decimal(r.net), r.count ? decimal(r.net / r.count, 2) : ''];
+  const total = { ...res, tripsKg: res.transportKg, repair: res.repairKg };
+  const keys = sourceKeys();
+  return [
+    ['CCC, Circular Consumption Calculator'],
+    [`${res.rows.length === 1 ? cap(catById[res.rows[0].category].plural) : 'Produkter'} som ${METHODS[state.method].label}, ${new Date().toLocaleDateString('sv-SE')}`],
+    [res.net < 0 ? `Netto: ${mass(-res.net)} koldioxidekvivalenter mer än om ingenting hade cirkulerats.` : `Netto: ${mass(res.net)} koldioxidekvivalenter som inte släpptes ut.`],
+    [basisSentence(false)],
+    [],
+    head,
+    ...res.rows.map((r) => line(cap(catById[r.category].plural), r, decimal(r.lca, 2))),
+    line('Tillsammans', total, ''),
+    [],
+    ['Alla tal i kilo koldioxidekvivalenter. Resor och drift är delade mellan sorterna efter hur många besök och föremål var och en står för.'],
+    [],
+    ['Tal i uträkningen', 'Värde', 'Typ', 'Ursprung'],
+    ...keys.map((key) => {
+      const f = field(key);
+      const { d, c } = spec(key);
+      return [d.label(c), d.chip(f.value), kindName(f.kind), sourceText(key)];
+    }),
+    ...(state.transportOn ? [] : [['Resorna', 'räknas inte med']]),
+    ...(state.opsOn ? [] : [['Driften', 'räknas inte med']]),
+    [],
+    ['Uträkningen', linkForState()],
+  ];
+}
+
+$('btn-csv').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([csvText(spreadsheet())], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ccc-${state.method}-${new Date().toLocaleDateString('sv-SE')}.csv`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Kalkylarket är nedladdat');
+});
+
+// ---------- Interaction in the steps ----------
+
+// The chips and editors work the same in the steps and in the table.
+function closeEditor() {
+  const was = open;
+  open = null; render();
+  if (was) document.querySelector(atChip(was.key, was.where))?.focus();
+}
+
+for (const box of [$('steps'), $('sorts-table')]) {
+  box.addEventListener('click', (e) => {
+    const chipEl = e.target.closest('.chip');
+    if (chipEl) {
+      const { field: key, where } = chipEl.dataset;
+      if (isOpen(key, where)) return closeEditor();
+      open = { key, where };
+      render();
+      // Opening moves focus into the editor, with the number selected so typing
+      // replaces it; closing puts focus back on the chip.
+      const input = document.querySelector(`${atEditor(key, where)} input`);
+      input?.focus();
+      input?.select();
+      return;
+    }
+    const reset = e.target.closest('[data-reset]');
+    if (reset) {
+      const key = reset.dataset.reset;
+      const where = reset.closest('[data-editor]').dataset.where;
+      delete state.overrides[key]; render();
+      document.querySelector(`${atEditor(key, where)} input`)?.focus();
+      return;
+    }
+    if (e.target.closest('[data-close]')) closeEditor();
+  });
+
+  box.addEventListener('input', (e) => {
+    const ed = e.target.closest('[data-editor]');
+    if (!ed) return;
+    const key = ed.dataset.editor;
+    const msg = ed.querySelector('.editor-msg');
+    if (e.target.validity?.badInput) return; // mid-number, like "1." on its way to "1.9"
+    const err = problem(key, e.target.value);
+    if (err) { msg.textContent = err; return; }
+    state.overrides[key] = Number(e.target.value);
+    msg.textContent = '';
+    render();
+  });
+}
 
 $('steps').addEventListener('change', (e) => {
   const t = e.target.closest('[data-toggle]');
   if (!t) return;
   state[t.dataset.toggle] = t.checked;
-  if (!t.checked) openField = null;
+  if (!t.checked) open = null;
   render();
   document.querySelector(`[data-toggle="${t.dataset.toggle}"]`)?.focus();
 });
 
-$('steps').addEventListener('input', (e) => {
-  const ed = e.target.closest('[data-editor]');
-  if (!ed) return;
-  const key = ed.dataset.editor;
-  const msg = ed.querySelector('.editor-msg');
-  if (e.target.validity?.badInput) return; // mid-number, like "1." on its way to "1.9"
-  const err = problem(key, e.target.value);
-  if (err) { msg.textContent = err; return; }
-  state.overrides[key] = Number(e.target.value);
-  msg.textContent = '';
-  render();
-});
-
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !openField) return;
-  const key = openField;
-  openField = null; render();
-  document.querySelector(`.chip[data-field="${key}"]`)?.focus();
+  if (e.key === 'Escape' && open) closeEditor();
 });
 
 // ---------- Chart tooltip ----------
@@ -940,6 +1257,10 @@ function plainText() {
   L.push(`CCC, Circular Consumption Calculator: ${res.rows.map((r) => `${r.count.toLocaleString('sv-SE')} ${catById[r.category].plural}`).join(', ')} som ${METHODS[state.method].label}`);
   L.push(`Netto: ${res.net < 0 ? `${mass(-res.net)} koldioxidekvivalenter mer än om ingenting hade cirkulerats` : `${mass(res.net)} koldioxidekvivalenter som inte släpptes ut`}.`);
   L.push(basisSentence(false));
+  if (res.rows.length > 1) {
+    const ranked = [...res.rows].sort((x, y) => y.net - x.net);
+    L.push(`Netto per sort: ${ranked.map((r) => `${catById[r.category].plural} ${mass(r.net)}`).join(', ')}. Resor och drift är delade efter besök och antal.`);
+  }
   L.push('');
   const w = loanWords();
   L.push(`1. ${isLoan() ? `Om varje ${w.one} hade varit ett nyköp` : 'Om allt hade köpts nytt'}:`);
@@ -1010,7 +1331,9 @@ try {
   // Shown before the first render, so the chart can measure its own width.
   // is-broken too: an unrelated error (an extension, say) during loading must
   // not leave the failure message above a working calculator.
-  document.documentElement.classList.remove('is-pending', 'is-broken');
+  document.documentElement.classList.remove('is-pending', 'is-broken', 'is-healing');
+  // Started: a later failure in this tab gets its own three tries.
+  try { sessionStorage.removeItem('ccc-heal'); } catch { /* storage blocked, as in some embeds */ }
   render();
 } catch (err) {
   document.documentElement.classList.add('is-pending', 'is-broken');
