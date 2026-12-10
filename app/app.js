@@ -776,8 +776,9 @@ function compareHtml(net, span, tone) {
     if (p.kind === 'years') return [p.value >= 10 ? sig2.format(p.value) : fixed(1).format(p.value), 'år'];
     // Under a day says so, like the typical value above it, instead of rounding up to one.
     if (p.value < 1) return ['under 1', 'dag'];
-    const d = Math.round(p.value);
-    return [sig2.format(d), d === 1 ? 'dag' : 'dagar'];
+    // Rounded like the typical value above it, so the typical value sits inside the range.
+    const n = sig2.format(p.value);
+    return [n, n === '1' ? 'dag' : 'dagar'];
   };
   const [a, ua] = say(near);
   const [b, ub] = say(farther);
@@ -796,6 +797,8 @@ function renderFigure(res) {
   const panel = document.querySelector('.result');
   panel.classList.remove('tone-gain', 'tone-loss', 'tone-unsure');
   panel.classList.add(`tone-${tone}`);
+  // The net line that follows the page on a phone takes the same colour.
+  document.querySelector('.stickysum').dataset.tone = tone;
   const kicker = $('out-kicker');
   kicker.hidden = tone === 'gain';
   kicker.textContent = tone === 'loss' ? 'Mer utsläpp, inte mindre' : tone === 'unsure' ? 'Osäkert resultat' : '';

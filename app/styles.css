@@ -572,6 +572,8 @@ footer.site p + p { margin-top: 0.5rem; }
 .stickysum.is-on { transform: none; }
 .stickysum .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: 0.8rem; padding-bottom: 0.8rem; }
 .stickysum b { font-family: var(--font-display); font-size: 1.35rem; color: var(--mint); white-space: nowrap; }
+.stickysum[data-tone='loss'] b { color: var(--lavender); }
+.stickysum[data-tone='unsure'] b { color: #F2F4F3; }
 .stickysum span { font-size: 0.9rem; color: #B9C4C8; }
 
 /* ---------- Embedded on another site (?inbaddad=1) ---------- */
