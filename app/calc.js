@@ -187,9 +187,13 @@ function tonnes(kg) {
 }
 
 /** kg CO2e as kg or ton, whichever reads best. */
+// Half away from zero, like the tonne formatter, so -69.5 kg and its size 69.5
+// both show 70 (Math.round gives -69).
+const round = (v) => Math.sign(v) * Math.round(Math.abs(v));
+
 export function mass(kg) {
   if (Math.abs(kg) >= 1000) return `${tonnes(kg)} ton`;
-  return `${nf(0).format(Math.round(kg) || 0)} kg`;
+  return `${nf(0).format(round(kg) || 0)} kg`;
 }
 
 /** A low-high pair that shares one unit: "18-90 ton", "740-3 700 kg". */
@@ -197,6 +201,6 @@ export function massRange(lowKg, highKg) {
   const big = Math.max(Math.abs(lowKg), Math.abs(highKg)) >= 1000;
   // A dash between two minus signs reads as noise, so negative ranges say "till".
   const join = (a, b, unit) => (a === b ? `${a} ${unit}` : `${a}${lowKg < 0 || highKg < 0 ? ' till ' : '–'}${b} ${unit}`);
-  if (!big) return join(nf(0).format(Math.round(lowKg) || 0), nf(0).format(Math.round(highKg) || 0), 'kg');
+  if (!big) return join(nf(0).format(round(lowKg) || 0), nf(0).format(round(highKg) || 0), 'kg');
   return join(tonnes(lowKg), tonnes(highKg), 'ton');
 }

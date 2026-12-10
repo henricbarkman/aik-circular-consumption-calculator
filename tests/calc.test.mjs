@@ -381,3 +381,8 @@ test('row nets add up with repair, a list-wide items per visit and costs switche
   close(off.rows[0].tripsKg, 0);
   close(off.rows[0].opsKg, 0);
 });
+
+test('a negative mass rounds like its size', () => {
+  assert.equal(mass(-69.5).replace('−', '-'), '-70 kg');
+  assert.equal(mass(69.5), '70 kg');
+});
