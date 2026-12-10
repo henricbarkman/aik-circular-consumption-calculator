@@ -269,7 +269,6 @@ function optionsFor(rowIndex) {
   return CATEGORIES.filter((c) => !taken.has(c.id))
     .map((c) => `<option value="${c.id}"${c.id === state.rows[rowIndex].category ? ' selected' : ''}>${c.plural}</option>`).join('');
 }
-const leftOptions = (first) => `<option value="">${first}</option>${CATEGORIES.filter((c) => !state.rows.some((r) => r.category === c.id)).map((c) => `<option value="${c.id}">${c.plural}</option>`).join('')}`;
 const allTaken = () => state.rows.length >= CATEGORIES.length;
 
 const removeBtn = (i, c) => `<button type="button" class="row-remove" data-remove="${i}" aria-label="Ta bort ${c.plural}"${canRemove(i) ? '' : ' hidden'}>×</button>`;
@@ -774,7 +773,7 @@ function compareHtml(net, span, tone) {
   };
   const [a, ua] = say(near);
   const [b, ub] = say(farther);
-  const range = sameSide && `${a} ${ua}` !== `${b} ${ub}` ? `<span class="cmp-range">Med källornas lägsta och högsta värden: ${ua === ub ? a : `${a} ${ua}`} till ${b} ${ub}.</span>` : '';
+  const range = sameSide && `${a} ${ua}` !== `${b} ${ub}` ? `<span class="cmp-range">Med källornas lägsta och högsta värden: ${ua === ub && a !== 'under 1' ? a : `${a} ${ua}`} till ${b} ${ub}.</span>` : '';
   return `<p class="cmp-lead">${tone === 'loss' ? 'Lika mycket extra som' : 'Lika mycket som'}</p>
     <ul class="cmp">
       <li>${people}${range}</li>
@@ -795,7 +794,8 @@ function renderFigure(res) {
   const fig = $('out-figure');
   fig.style.setProperty('--len', splitUnit(mass(Math.abs(res.net)))[0].length);
   countTo(fig, Math.abs(res.net));
-  const flag = tone === 'unsure' ? unsureFlag(span) : '';
+  // The flag only when the span really reaches zero (an exact zero net is unsure too).
+  const flag = tone === 'unsure' && Math.min(span.low, span.high) <= 0 ? unsureFlag(span) : '';
   const extra = $('out-extra');
   extra.hidden = false;
   extra.innerHTML = flag + rulerHtml(res.net, span, tone) + compareHtml(res.net, span, tone);

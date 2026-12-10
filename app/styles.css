@@ -181,18 +181,6 @@ input.slot { cursor: text; -moz-appearance: textfield; }
 }
 .slot-add:hover { background: var(--lavender-faint); color: var(--ink); text-decoration-color: var(--lavender-text); }
 .slot-add[hidden] { display: none; }
-/* Many product types, summed up: a filled slot that leads to the table. The
-   underline sits on the text, so it follows the words when they wrap. */
-.slot-sum {
-  font: inherit; color: inherit; letter-spacing: inherit; text-align: left;
-  background: none; border: 0; padding: 0; cursor: pointer;
-}
-.slot-sum span {
-  padding: 0 0.08em;
-  background: linear-gradient(to top, var(--mint-light) 0.28em, transparent 0.28em);
-  -webkit-box-decoration-break: clone; box-decoration-break: clone;
-}
-.slot-sum:hover span { background-image: linear-gradient(to top, var(--mint) 0.28em, transparent 0.28em); }
 input.slot::-webkit-inner-spin-button,
 input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
@@ -622,7 +610,7 @@ footer.site p + p { margin-top: 0.5rem; }
 
 /* ---------- The sentence: each product type a token ---------- */
 
-/* 1: the sentence stays; each product type is a token half its size, with the
+/* The sentence stays; each product type is a token half its size, with the
    × inside, so twelve of them read as one block of the sentence. */
 .ask h1.is-tokens { max-width: 24ch; }
 .tok {
