@@ -805,7 +805,8 @@ function renderFigure(res) {
   const fig = $('out-figure');
   fig.style.setProperty('--len', splitUnit(mass(Math.abs(res.net)))[0].length);
   countTo(fig, Math.abs(res.net));
-  // The flag only when the span really reaches zero (an exact zero net is unsure too).
+  // The flag only when the span really reaches zero; an exact zero net with a
+  // span above zero is unsure by the kicker alone, since the flag's words would be false.
   const flag = tone === 'unsure' && Math.min(span.low, span.high) <= 0 ? unsureFlag(span) : '';
   const extra = $('out-extra');
   extra.hidden = false;
