@@ -3,7 +3,7 @@
 import { CATEGORIES, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
-import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureFromLink, figureTone, pictogram, comparisons, PERSON_YEAR_KG } from './state.js?v=dev';
+import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons } from './state.js?v=dev';
 import { csvText, decimal, orderRows } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
@@ -227,16 +227,9 @@ const plain = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(12).replace(/\
 // Embedded on another site (inbaddad=1). Only the address bar keeps the flag, so
 // a reload stays embedded; copied links and the link to the full page drop it.
 const embedded = embedFromLink(location.search);
-// How the result figure is drawn, while Henric chooses between the ways
-// (siffra=1..4 on the preview). Like the embed flag it stays in the address
-// bar only, never in a copied link.
-const figureWay = figureFromLink(location.search);
-document.documentElement.classList.add(`siffra-${figureWay}`);
-
-function linkForState({ embed = false, bar = false } = {}) {
+function linkForState({ embed = false } = {}) {
   const q = new URLSearchParams({ rader: counted().map((r) => `${r.category}.${r.count}`).join(','), hur: state.method });
   if (embed) q.set('inbaddad', '1');
-  if (bar && figureWay !== '0') q.set('siffra', figureWay);
   if (!state.transportOn) q.set('resor_med', '0');
   if (!state.opsOn) q.set('drift_med', '0');
   for (const [key, v] of Object.entries(state.overrides)) {
@@ -641,7 +634,7 @@ function render() {
   $('method-note').hidden = !isLoan();
   $('method-note').textContent = methodNote();
   // The address bar always holds the calculation on screen, without piling up history.
-  history.replaceState(null, '', linkForState({ embed: embedded, bar: true }));
+  history.replaceState(null, '', linkForState({ embed: embedded }));
   if (embedded) $('embed-full').href = linkForState();
 }
 
@@ -662,8 +655,7 @@ function things(n) {
 
 function renderResult(res) {
   // A negative net is shown as its size; the caption carries the sign.
-  if (figureWay === '0') $('out-figure').innerHTML = figureHtml(Math.abs(res.net));
-  else renderFigureWay(res);
+  renderFigure(res);
   $('out-caption').textContent = res.net < 0
     ? 'koldioxidekvivalenter mer än om ingenting hade cirkulerats.'
     : 'koldioxidekvivalenter som inte släpptes ut.';
@@ -675,7 +667,11 @@ function renderResult(res) {
   if (res.net < 0) neg.textContent = negativeNote(res);
 }
 
-// ---------- The ways of drawing the result figure (siffra=1..4, preview) ----------
+// ---------- The result figure ----------
+// Chosen by Henric 2026-12-10 out of four ways on the preview: the large figure
+// counted up with the span as a ruler (1) and the amount as things people know
+// (2). Mint only for a sure gain, lavender for a loss, plain when the span
+// reaches zero.
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const sig2 = new Intl.NumberFormat('sv-SE', { maximumSignificantDigits: 2 });
@@ -737,7 +733,7 @@ function unsureFlag(span) {
   return `<p class="fig-flag">Med källornas lägsta värden blir det ${lo < 0 ? 'mer utsläpp, inte mindre' : 'ingen nytta alls'}.</p>`;
 }
 
-// 1: the span as a ruler from zero, with the typical value marked on it.
+// The span as a ruler from zero, with the typical value marked on it.
 function rulerHtml(net, span, tone) {
   const lo = Math.min(span.low, span.high);
   const hi = Math.max(span.low, span.high);
@@ -753,9 +749,7 @@ function rulerHtml(net, span, tone) {
     <p class="ruler-say">Källornas spann: <b>${massRange(lo, hi)}</b>. Punkten är det typiska värdet.</p>`;
 }
 
-const PEOPLE_WORD = { 1: 'en svensks', 10: 'tio svenskars', 100: 'hundra svenskars', 1000: 'tusen svenskars' };
-
-// 2: the amount as Swedes' years and as driving, with the people's span.
+// The amount as Swedes' years and as driving, with the people's span.
 function compareHtml(net, span, tone) {
   const c = comparisons(net, SHARED.carEf.value);
   if (!c) return '';
@@ -773,12 +767,14 @@ function compareHtml(net, span, tone) {
   const say = (kg) => {
     const p = comparisons(kg, SHARED.carEf.value).people;
     if (p.kind === 'years') return [p.value >= 10 ? sig2.format(p.value) : fixed(1).format(p.value), 'år'];
-    const d = Math.max(Math.round(p.value), 1);
+    // Under a day says so, like the typical value above it, instead of rounding up to one.
+    if (p.value < 1) return ['under 1', 'dag'];
+    const d = Math.round(p.value);
     return [sig2.format(d), d === 1 ? 'dag' : 'dagar'];
   };
   const [a, ua] = say(near);
   const [b, ub] = say(farther);
-  const range = sameSide && near !== farther ? `<span class="cmp-range">Med källornas lägsta och högsta värden: ${ua === ub ? a : `${a} ${ua}`} till ${b} ${ub}.</span>` : '';
+  const range = sameSide && `${a} ${ua}` !== `${b} ${ub}` ? `<span class="cmp-range">Med källornas lägsta och högsta värden: ${ua === ub ? a : `${a} ${ua}`} till ${b} ${ub}.</span>` : '';
   return `<p class="cmp-lead">${tone === 'loss' ? 'Lika mycket extra som' : 'Lika mycket som'}</p>
     <ul class="cmp">
       <li>${people}${range}</li>
@@ -787,33 +783,7 @@ function compareHtml(net, span, tone) {
     <p class="cmp-src">En svensk orsakar 7,5 ton per år med all konsumtion (Naturvårdsverket, 2024). Bilen räknas med ${num(SHARED.carEf.value)} kg per km, samma som resorna i uträkningen.</p>`;
 }
 
-// 3: people, one figure per Swede's year (or ten, or a hundred), filled for the
-// typical value and pale out to the far end of the span.
-function peopleHtml(net, span, tone) {
-  const far = tone === 'loss' ? Math.min(span.low, span.high) : Math.max(span.low, span.high);
-  const p = pictogram(net, far);
-  const days = Math.abs(net) / PERSON_YEAR_KG * 365;
-  if (p.reach < 1) {
-    return `<p class="pp-say pp-say--alone">${tone === 'loss' ? 'Lika mycket extra som' : 'Lika mycket som'} en svensks klimatavtryck under <b>${days < 1 ? 'mindre än en dag' : daysText(days)}</b>.</p>
-      <p class="pp-key">Under ett år av en svensks klimatavtryck, 7,5 ton (Naturvårdsverket, 2024), blir figurerna för små att rita.</p>`;
-  }
-  const n = Math.max(1, Math.ceil(p.reach - 1e-9));
-  const fill = (i) => Math.round(Math.min(1, Math.max(0, p.filled - i)) * 100);
-  const reach = (i) => Math.round(Math.min(1, Math.max(0, p.reach - i)) * 100);
-  const figs = Array.from({ length: n }, (_, i) => `<span class="pp" style="--f:${fill(i)}%;--g:${reach(i)}%;--i:${i}"></span>`).join('');
-  const who = PEOPLE_WORD[p.per] ?? `${p.per.toLocaleString('sv-SE')} svenskars`;
-  return `<div class="pp-row${n <= 12 ? ' pp-row--few' : ''}" role="img" aria-label="${esc(`Ungefär ${sig2.format(Math.abs(net) / PERSON_YEAR_KG)} svenskars klimatavtryck under ett år`)}">${figs}</div>
-    <p class="pp-key">Varje figur är ${who} klimatavtryck under ett år, 7,5 ton (Naturvårdsverket, 2024). Fyllda: det typiska värdet. Svaga: upp till källornas ${tone === 'loss' ? 'sämsta' : 'högsta'}.</p>`;
-}
-
-// 4: the plate. The colour says how sure the result is, the span stands large.
-function plateHtml(span) {
-  const lo = Math.min(span.low, span.high);
-  const hi = Math.max(span.low, span.high);
-  return `<p class="plate-span">Källornas lägsta och högsta värden ger <b>${massRange(lo, hi)}</b>.</p>`;
-}
-
-function renderFigureWay(res) {
+function renderFigure(res) {
   const span = spanOfResult();
   const tone = figureTone(res.net, span.low, span.high);
   const panel = document.querySelector('.result');
@@ -824,20 +794,11 @@ function renderFigureWay(res) {
   kicker.textContent = tone === 'loss' ? 'Mer utsläpp, inte mindre' : tone === 'unsure' ? 'Osäkert resultat' : '';
   const fig = $('out-figure');
   fig.style.setProperty('--len', splitUnit(mass(Math.abs(res.net)))[0].length);
-  if (figureWay === '1' || figureWay === '4') countTo(fig, Math.abs(res.net));
-  else fig.innerHTML = figureHtml(Math.abs(res.net));
+  countTo(fig, Math.abs(res.net));
   const flag = tone === 'unsure' ? unsureFlag(span) : '';
   const extra = $('out-extra');
   extra.hidden = false;
-  // The people walk in once, when the page opens, not on every keystroke.
-  extra.classList.toggle('is-intro', !extra.dataset.drawn);
-  extra.dataset.drawn = '1';
-  extra.innerHTML = {
-    1: () => flag + rulerHtml(res.net, span, tone),
-    2: () => flag + compareHtml(res.net, span, tone),
-    3: () => flag + peopleHtml(res.net, span, tone),
-    4: () => flag + plateHtml(span),
-  }[figureWay]();
+  extra.innerHTML = flag + rulerHtml(res.net, span, tone) + compareHtml(res.net, span, tone);
 }
 
 // Why the net is negative, and what would turn it: the car share when fewer car

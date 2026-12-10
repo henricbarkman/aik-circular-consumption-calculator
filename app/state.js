@@ -55,21 +55,6 @@ export function methodFromLink(how, methods, current) {
   return Object.hasOwn(methods, how ?? '') ? how : current;
 }
 
-/** The ways of drawing the result figure on the preview, while Henric chooses. */
-export const FIGURE_WAYS = ['0', '1', '2', '3', '4'];
-
-/**
- * Which way of drawing the result figure the link asks for (siffra=1..4), '0'
- * for the figure as on the live page. 1: larger, counted up, the span as a
- * ruler. 2: comparisons that make the amount tangible. 3: people, one figure
- * per Swede's year. 4: a coloured plate.
- * @param {string} search  location.search
- */
-export function figureFromLink(search) {
-  const v = new URLSearchParams(search).get('siffra');
-  return FIGURE_WAYS.includes(v ?? '') ? v : '0';
-}
-
 /**
  * How the result may be framed. 'loss' when the typical net adds emissions,
  * 'unsure' when it avoids some but the sources' span reaches zero or below,
@@ -108,19 +93,4 @@ export function comparisons(kg, carKgPerKm) {
     people: years >= 1 ? { kind: 'years', value: years } : { kind: 'days', value: years * 365 },
     car: km >= 2 * EARTH_KM ? { kind: 'laps', value: km / EARTH_KM } : { kind: 'mil', value: km / 10 },
   };
-}
-
-/**
- * A row of people for the amount: how many Swedes' years each figure stands
- * for (1, 10, 100, ...) so that the far end fits in at most `max` figures, and
- * how many figures the typical amount and the far end fill, as fractions.
- * @param {number} kg  the typical amount, not its sign
- * @param {number} farKg  the far end of the span, not its sign
- * @param {number} [max]
- */
-export function pictogram(kg, farKg, max = 50) {
-  const top = Math.max(Math.abs(kg), Math.abs(farKg)) / PERSON_YEAR_KG;
-  let per = 1;
-  while (top / per > max) per *= 10;
-  return { per, filled: Math.abs(kg) / PERSON_YEAR_KG / per, reach: top / per };
 }
