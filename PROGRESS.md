@@ -1,5 +1,15 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-10 (många sorter)
+- Henric: "snyggt men ett snäpp mer praktiskt, särskilt om man har många olika produkter". Metoden oförändrad.
+- Demi gick igenom sidan med en butikslista på 28 rader (12 sorter). Före: meningen blev sju rader i rubrikstil, steg 3 en lång rad, inget netto per sort, ingen export utöver kopierad text, och en sorts tal låg utspridda i stegen.
+- Byggt: tabellen "Vad varje sort bidrar med" (netto per sort, sorterbar, antal ändras direkt, en sort fälls ut med sina egna tal och kan återställas, sorter läggs till och tas bort), en rad per sort i stegen, nedladdning för Excel med alla tal och källor, och för många sorter en kort mening ("6 449 produkter i 12 sorter") i två av tre varianter. Variant a: meningen som förut, tabellen under stegen. b: kort mening. c: kort mening och tabellen före stegen. Välj med `?vy=a|b|c`, som aldrig följer med i kopierade länkar.
+- Publiceringsracet från 10-16 åtgärdat: `deploy.sh` väntar tills sajten ger de nya filerna, och sidan hämtar om och laddar om sig själv om en fil är gammal. `--preview <namn>` publicerar till en förhandsadress.
+- Granskat: code-reviewer (sex fynd, alla rättade), UX-persona "butiksansvarig som ska rapportera årets siffror" (föredrog c; tog fram etiketterna och kg genomgående).
+- Förhandsadress: https://manga-sorter.ccc-cqo.pages.dev (`?vy=a`, `b`, `c`). Branch `feature/many-products`, inte mergad: main är det som går till produktion.
+- → Väntar på Henric: vilken variant (eller blandning), och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra varianterna och `vy`, merga, publicera produktion, röktesta inbäddningen. Kvar från UX-granskningen: markera ändrade antal i tabellen och en ångra när en sort tas bort.
+
 ## 2026-10-16 (inbäddning, natt)
 - Henric (kort HENRIC-3498): "Gör färdigt CCC och ge till Bertil och SK". Bertil = Bertil Ahlin, Arvika kommun; SK = Smarta Kartan, Vasco Keppel Hesselink på Kollaborativ ekonomi Göteborg.
 - Demi: inbäddningsläge. `?inbaddad=1` döljer sidhuvud, sidfot, källtabell och metodavsnitt och visar en rad med länk till samma uträkning på hela sidan; uträkningen, stegen och de ändringsbara talen står kvar. Kopierade länkar pekar på hela sidan. iframe-raden står i README under "Embed it". Provat i en iframe på en värdsida och på 420 px bredd, granskat (inga fynd), publicerat.
