@@ -112,7 +112,6 @@ a:hover { color: var(--ink); }
   max-width: 17ch;
 }
 @media (min-width: 60rem) and (max-width: 63.99rem) { .ask h1 { max-width: 20ch; } }
-.ask h1.is-list { font-size: clamp(1.7rem, 2.5vw, 2.5rem); line-height: 1.35; max-width: none; }
 
 .slot {
   font: inherit;
@@ -147,7 +146,6 @@ select.slot:hover {
 select.slot option { font: 400 1rem/1.4 var(--font-body); letter-spacing: 0; }
 input.slot { cursor: text; -moz-appearance: textfield; }
 
-.row-slot { white-space: nowrap; }
 /* The full stop stays with the method, never alone on a line. */
 .method-slot { white-space: nowrap; }
 .row-remove {
@@ -623,32 +621,7 @@ footer.site p + p { margin-top: 0.5rem; }
   .chip, .editor { border: 1px solid CanvasText; }
 }
 
-/* ---------- The sentence on a narrow screen (A) ---------- */
-
-/* A long product name and its × may not run past the edge: on a phone a row
-   breaks inside itself rather than out of the screen. */
-@media (max-width: 40rem) {
-  .row-slot { white-space: normal; }
-}
-
-/* ---------- Input variants on the preview (?vy=1..4) ---------- */
-
-/* The sum in variants 2-4: read, not typed. The same mint mark as a filled
-   slot, so the sentence still looks like one, without being a field. */
-.sum-read {
-  padding: 0 0.08em;
-  background: linear-gradient(to top, var(--mint-light) 0.28em, transparent 0.28em);
-  -webkit-box-decoration-break: clone; box-decoration-break: clone;
-}
-.vy-2 .ask-list, .vy-3 .ask-list, .vy-4 .ask-list { display: none; }
-.entry[hidden] { display: none; }
-.entry { margin-top: clamp(1.5rem, 3vh, 2.25rem); }
-.entry ul { list-style: none; }
-.entry .row-remove {
-  font: 400 0.85rem/1 var(--font-body);
-  vertical-align: middle; margin: 0; width: 28px; height: 28px;
-}
-.entry .row-remove[hidden] { visibility: hidden; display: inline-block; }
+/* ---------- The sentence: each product type a token ---------- */
 
 /* 1: the sentence stays; each product type is a token half its size, with the
    × inside, so twelve of them read as one block of the sentence. */
@@ -687,94 +660,6 @@ footer.site p + p { margin-top: 0.5rem; }
   .is-tokens .tok:only-child { font-size: 0.5em; }
 }
 
-/* 2: the sentence sums up; a ledger under it, in as many columns as fit. */
-.ledger {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
-  column-gap: 2.5rem;
-  max-width: 52rem;
-  border-top: 1.5px solid var(--ink);
-}
-.ledger-row {
-  display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 28px; align-items: center; gap: 0.7rem;
-  padding: 0.4rem 0;
-  border-bottom: 1px solid #E6E3EC;
-}
-.ledger-n, .tile-n {
-  font-family: var(--font-display); font-weight: 600; color: var(--ink);
-  font-variant-numeric: tabular-nums; text-align: right;
-  border: 0; border-radius: 0; cursor: text; width: 100%;
-  background: linear-gradient(to top, var(--mint-light) 0.25em, transparent 0.25em);
-  -moz-appearance: textfield; appearance: textfield;
-}
-.ledger-n { font-size: 1.2rem; padding: 0.05rem 0.15rem; }
-.ledger-n:hover, .tile-n:hover { background-image: linear-gradient(to top, var(--mint) 0.25em, transparent 0.25em); }
-.ledger-n::-webkit-inner-spin-button, .ledger-n::-webkit-outer-spin-button,
-.tile-n::-webkit-inner-spin-button, .tile-n::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.ledger-n::placeholder, .tile-n::placeholder { color: var(--lavender-text); font-weight: 400; }
-.ledger-sort, .tile-sort {
-  font: inherit; color: var(--ink); min-width: 0; width: 100%;
-  border: 0; background: transparent; cursor: pointer; padding: 0.2rem 1.2rem 0.2rem 0;
-  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235E5E73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 0.2rem center; background-size: 0.6rem auto;
-}
-.ledger-sort:hover, .tile-sort:hover { color: var(--lavender-text); }
-.entry-foot { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; font-size: 0.95rem; color: var(--ink-light); }
-.entry-foot p { max-width: var(--measure); }
-.entry-foot a { font-weight: 600; }
-
-/* 3: the sentence sums up; two equal ways in, side by side. */
-.paths { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
-@media (min-width: 44rem) { .paths { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
-.path { border-radius: 12px; padding: 1.1rem 1.2rem 1.2rem; display: grid; gap: 0.55rem; align-content: start; }
-.path--type { background: #fff; border: 1.5px solid #E6E3EC; }
-.path--type:focus-within { border-color: var(--ink); }
-.path--file { border: 1.5px dashed var(--lavender); background: transparent; justify-items: start; }
-.ask.is-dropping .path--file { background: var(--lavender-faint); border-color: var(--lavender-text); }
-.vy-3 .ask.is-dropping { outline: 0; }
-.path-h { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--ink); }
-.path-help { font-size: 0.9rem; color: var(--ink-light); }
-.path-help a { font-weight: 600; }
-.path textarea {
-  font: 1rem/1.6 var(--font-body); color: var(--ink); font-variant-numeric: tabular-nums;
-  width: 100%; resize: vertical; padding: 0.55rem 0.7rem;
-  border: 1.5px solid #C9C6D3; border-radius: 8px; background: var(--paper);
-}
-.path textarea:focus-visible { outline: none; border-color: var(--ink); }
-.path-read { font-size: 0.9rem; color: var(--mint-text); font-weight: 600; }
-.path-left { display: block; margin-top: 0.2rem; color: var(--ink-mid); font-weight: 400; }
-.path--file .btn { color: var(--paper); background: var(--ink); border-color: var(--ink); margin: 0.2rem 0; }
-.path--file .btn:hover { background: var(--lavender-text); border-color: var(--lavender-text); }
-
-/* 4: the sentence sums up; one tile per product type, the count large, like a
-   tally board, with adding and reading in a list as the last two tiles. */
-.tiles { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); max-width: 54rem; }
-@media (max-width: 30rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.tile {
-  position: relative;
-  display: grid; align-content: end; gap: 0.15rem;
-  min-height: 5.4rem;
-  padding: 0.7rem 0.8rem 0.6rem;
-  background: #fff; border: 1.5px solid #E6E3EC; border-radius: 12px;
-}
-.tile:focus-within { border-color: var(--ink); }
-.tile-n { font-size: clamp(1.5rem, 2.4vw, 1.9rem); font-weight: 700; text-align: left; padding: 0 0.1rem; letter-spacing: -0.02em; width: calc(100% - 1.6rem); }
-.tile-sort { font-size: 0.92rem; color: var(--ink-mid); }
-.tile .row-remove { position: absolute; top: 0.35rem; right: 0.35rem; border-color: transparent; }
-.tile .row-remove:hover { border-color: var(--ink); }
-.tile--add, .tile--file { background: transparent; border: 1.5px dashed var(--lavender); align-content: center; justify-items: start; }
-.tile--add:hover, .tile--file:hover { background: var(--lavender-faint); }
-.tile-add-sel {
-  font: inherit; font-weight: 600; color: var(--lavender-text);
-  background: transparent; border: 0; width: 100%; cursor: pointer; padding: 0.3rem 0;
-  appearance: none; -webkit-appearance: none;
-}
-.tile-file { font: inherit; font-weight: 600; color: var(--lavender-text); background: none; border: 0; padding: 0.3rem 0; cursor: pointer; text-align: left; }
-.tile--file span { font-size: 0.85rem; color: var(--ink-light); }
-.tile--file a { font-weight: 600; }
-.ask.is-dropping .tile--file { background: var(--lavender-faint); }
-
 /* ---------- The table: a count that is not the one it came with ---------- */
 
 .sorts td.num .was {
@@ -794,3 +679,107 @@ footer.site p + p { margin-top: 0.5rem; }
   padding: 0.2rem 0.8rem; cursor: pointer;
 }
 .toast-action:hover { background: var(--mint); color: var(--ink); }
+
+/* ---------- Ways of drawing the result figure on the preview (?siffra=1..4) ---------- */
+
+/* Shared: the colour follows how sure the result is. Mint only when even the
+   sources' lowest values avoid emissions; lavender for a loss; plain when the
+   span reaches zero. */
+.fig-extra[hidden], .fig-kicker[hidden] { display: none; }
+.fig-kicker {
+  display: inline-block; margin-bottom: 0.7rem; padding: 0.2rem 0.7rem;
+  border: 1.5px solid currentColor; border-radius: 999px;
+  font: 600 0.85rem/1.4 var(--font-body); color: var(--lavender);
+}
+.tone-unsure .fig-kicker { color: #F2F4F3; }
+.siffra-4 .fig-kicker { color: var(--stage); }
+.fig-extra { margin-top: 1.1rem; }
+.tone-loss .result-figure { color: var(--lavender); }
+.tone-unsure .result-figure { color: #F2F4F3; }
+.fig-flag {
+  margin-bottom: 0.9rem; padding: 0.45rem 0.8rem;
+  border-left: 3px solid var(--lavender);
+  font-size: 0.92rem; color: #F2F4F3; max-width: 40ch;
+}
+
+/* 1 and 4: the figure as the one loud thing, counted up. */
+/* The size follows the number's length (--len, characters before the unit), so
+   "36" and "2 355" both fill the panel without running out of it. */
+.siffra-1 .result .result-figure, .siffra-4 .result .result-figure {
+  font-weight: 800; font-size: clamp(3.4rem, calc(118cqi / (var(--len, 3) + 1.2)), 10rem);
+  line-height: 0.9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.siffra-1 .result-figure .unit, .siffra-4 .result-figure .unit { font-size: 0.3em; font-weight: 600; letter-spacing: 0; }
+.siffra-1 .result-figure .unit { color: #B9C4C8; }
+
+/* 1: the span as a ruler from zero. */
+.ruler { position: relative; height: 2.4rem; margin-top: 0.4rem; }
+.ruler::before { content: ''; position: absolute; left: 0; right: 0; top: 60%; height: 2px; background: #33474E; }
+.ruler-band { position: absolute; top: 60%; height: 10px; transform: translateY(-50%); border-radius: 5px; background: rgba(92, 224, 184, 0.45); }
+.ruler-dot { position: absolute; top: 60%; width: 16px; height: 16px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px var(--stage); }
+.ruler-zero { position: absolute; top: calc(60% - 9px); width: 2px; height: 18px; background: #8FA0A6; }
+.ruler-zero i { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font: 600 0.75rem/1.4 var(--font-body); font-style: normal; color: #B9C4C8; }
+.ruler--loss .ruler-band { background: rgba(196, 166, 232, 0.45); }
+.ruler--loss .ruler-dot { background: var(--lavender); }
+.ruler--unsure .ruler-band { background: rgba(242, 244, 243, 0.3); }
+.ruler--unsure .ruler-dot { background: #F2F4F3; }
+.ruler-say { margin-top: 0.35rem; font-size: 0.9rem; color: #B9C4C8; }
+.ruler-say b { color: #F2F4F3; font-weight: 600; }
+
+/* 2: the amount as things people know. */
+.cmp-lead { font-size: 0.92rem; color: #B9C4C8; }
+.cmp { list-style: none; margin-top: 0.3rem; display: grid; gap: 0.7rem; }
+.cmp li { font-size: 1.05rem; line-height: 1.35; max-width: 30ch; }
+.cmp b {
+  display: inline-block; margin-right: 0.15em;
+  font: 700 clamp(1.9rem, 5vw, 2.4rem)/1 var(--font-display); letter-spacing: -0.02em;
+  color: var(--mint);
+}
+.tone-loss .cmp b { color: var(--lavender); }
+.tone-unsure .cmp b { color: #F2F4F3; }
+.cmp-or { color: #B9C4C8; }
+.cmp-range { display: block; margin-top: 0.2rem; font-size: 0.85rem; color: #B9C4C8; }
+.cmp-src { margin-top: 0.8rem; font-size: 0.78rem; color: #8FA0A6; max-width: 44ch; }
+
+/* 3: people. Each figure is masked from one shape and filled left to right:
+   dark for the typical value, pale out to the far end of the span. */
+.pp-row { display: flex; flex-wrap: wrap; gap: 5px 3px; margin: 0.3rem 0 0.2rem; --solid: var(--mint); --pale: rgba(92, 224, 184, 0.3); }
+.tone-loss .pp-row { --solid: var(--lavender); --pale: rgba(196, 166, 232, 0.3); }
+.tone-unsure .pp-row { --solid: #F2F4F3; --pale: rgba(242, 244, 243, 0.25); }
+.pp {
+  width: 18px; height: 31px;
+  background: linear-gradient(90deg, var(--solid) var(--f), var(--pale) var(--f) var(--g), rgba(255, 255, 255, 0.07) var(--g));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 34'%3E%3Ccircle cx='10' cy='6' r='5.3'/%3E%3Cpath d='M1 33V21.5a9 9 0 0 1 18 0V33z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 34'%3E%3Ccircle cx='10' cy='6' r='5.3'/%3E%3Cpath d='M1 33V21.5a9 9 0 0 1 18 0V33z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.pp-row--few { gap: 6px 5px; }
+.pp-row--few .pp { width: 30px; height: 51px; }
+.is-intro .pp { animation: pp-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 28ms); }
+@keyframes pp-in { from { opacity: 0; transform: translateY(6px); } }
+.pp-say { margin-top: 0.4rem; font-size: 1rem; max-width: 30ch; }
+.pp-say b { color: var(--mint); font-weight: 700; }
+.pp-say--alone { font-size: 1.15rem; }
+.pp-say--alone b { font: 700 clamp(1.9rem, 5vw, 2.4rem)/1.1 var(--font-display); }
+.tone-loss .pp-say b { color: var(--lavender); }
+.tone-unsure .pp-say b { color: #F2F4F3; }
+.pp-key { margin-top: 0.5rem; font-size: 0.8rem; color: #8FA0A6; max-width: 44ch; }
+
+/* 4: the plate. The whole panel takes the colour: mint only for a sure gain,
+   lavender for a loss, cream when the span reaches zero. */
+.siffra-4 .result { transition: background-color 300ms; }
+.siffra-4 .result.tone-gain { background: var(--mint); }
+.siffra-4 .result.tone-loss { background: var(--lavender); }
+.siffra-4 .result.tone-unsure { background: var(--cream); }
+.siffra-4 .result, .siffra-4 .result .result-figure { color: var(--stage); }
+.siffra-4 .result .result-help, .siffra-4 .result .result-note { color: var(--ink-mid); }
+.siffra-4 .result .result-note strong { color: var(--stage); }
+.siffra-4 .result-figure .unit { color: var(--ink-mid); }
+.siffra-4 .result .btn { color: var(--stage); }
+.siffra-4 .result .btn:hover { background: var(--stage); color: var(--paper); border-color: var(--stage); }
+.siffra-4 .negative-note, .siffra-4 .fig-flag { color: var(--stage); border-left-color: var(--stage); }
+.plate-span { font: 600 1.2rem/1.3 var(--font-display); max-width: 24ch; }
+.plate-span b { font-weight: 800; }
+
+@media (forced-colors: active) {
+  .pp { forced-color-adjust: none; }
+}

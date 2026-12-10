@@ -1,5 +1,14 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-10 (resultatsiffran, runda 1)
+- Henric valde inmatning 1 (brickor i meningen) och vill att resultatsiffran ska ge mer wow-känsla, utan att ärligheten går förlorad.
+- Inmatning 1 är nu den enda; A, 2, 3, 4 och `vy` är borta ur koden.
+- Fyra sätt att visa resultatsiffran på förhandsadressen med `?siffra=1..4` (bara i adressfältet, aldrig i kopierade länkar): 1 stor tung siffra som räknas upp plus spannet som en linjal från noll, 2 jämförelser (svenskars klimatavtryck per år, 7,5 ton enligt Naturvårdsverket 2024; mil eller varv runt jorden med bensinbil, verktygets egen bilfaktor), 3 figurer där varje figur är en svensks år, fyllda för det typiska värdet och svaga ut till källornas högsta, 4 hela panelen som en färgplatta.
+- Ärligheten: mint bara när även källornas lägsta värden ger nytta. Negativt netto: lavendel och etiketten "Mer utsläpp, inte mindre". Spann som når noll: neutral färg och "Osäkert resultat". Räkningen respekterar minskad rörelse, och skärmläsare får bara slutvärdet.
+- Granskat: code-reviewer (fem fynd lagade: "1,4 dag", räkningen hoppade vid ändring mitt i, slutvärdet kunde läsas upp två gånger, en kvarglömd väljare, NaN gav vinstfärg).
+- → Väntar på Henric: vilket sätt (0 som förut, 1-4 eller en blandning), och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra sätten och `siffra`, merga, publicera produktion, röktesta inbäddningen.
+
 ## 2026-12-10 (inmatningen överst, runda 2)
 - Henric valde variant A (hela meningen, tabellen under stapeln) och bad om varianter av översta delen, där man lägger in produkterna. Skärmdump från mobilen: ×-knappen på "små köksapparater" hamnade utanför skärmen.
 - A är nu grunden; b och c är borta. Fyra inmatningsvarianter på förhandsadressen med `?vy=1..4` (bara i adressfältet, aldrig i kopierade länkar): 1 brickor i meningen, 2 meningen summerar + redigerbar lista i spalter, 3 meningen summerar + textruta (skriv eller klistra in, en sort per rad, samma tolk som filerna) bredvid en jämbördig filruta, 4 meningen summerar + rutnät av brickor.

@@ -55,49 +55,72 @@ export function methodFromLink(how, methods, current) {
   return Object.hasOwn(methods, how ?? '') ? how : current;
 }
 
-/** The input variants on the preview, while Henric chooses between them. */
-export const VARIANTS = ['a', '1', '2', '3', '4'];
+/** The ways of drawing the result figure on the preview, while Henric chooses. */
+export const FIGURE_WAYS = ['0', '1', '2', '3', '4'];
 
 /**
- * Which input variant the link asks for (vy=1..4), 'a' when none. A: the whole
- * sentence, as on the live page. 1: the sentence with each product type as a
- * small token. 2: a summing sentence over an editable list. 3: a summing
- * sentence over a text box and a file box side by side. 4: a summing sentence
- * over a grid of tiles. The inline script in index.html applies the same rule.
+ * Which way of drawing the result figure the link asks for (siffra=1..4), '0'
+ * for the figure as on the live page. 1: larger, counted up, the span as a
+ * ruler. 2: comparisons that make the amount tangible. 3: people, one figure
+ * per Swede's year. 4: a coloured plate.
  * @param {string} search  location.search
  */
-export function variantFromLink(search) {
-  const v = new URLSearchParams(search).get('vy');
-  return VARIANTS.includes(v ?? '') ? v : 'a';
+export function figureFromLink(search) {
+  const v = new URLSearchParams(search).get('siffra');
+  return FIGURE_WAYS.includes(v ?? '') ? v : '0';
 }
 
 /**
- * Whether the sentence names the product types one by one (a and 1), or sums
- * them up over a list, a text box or tiles of its own (2, 3, 4).
- * @param {string} variant
+ * How the result may be framed. 'loss' when the typical net adds emissions,
+ * 'unsure' when it avoids some but the sources' span reaches zero or below,
+ * 'gain' only when even the low end of the span avoids emissions. A loss or an
+ * unsure result must never look like a win.
+ * @param {number} net  kg, the typical net
+ * @param {number} low  kg, the net at one end of the span
+ * @param {number} high kg, the net at the other end
  */
-export function summingSentence(variant) {
-  return variant === '2' || variant === '3' || variant === '4';
+export function figureTone(net, low, high) {
+  // A calculation that broke must not get the colours of a win.
+  if (!Number.isFinite(net)) return 'unsure';
+  if (net < 0) return 'loss';
+  if (net === 0 || Math.min(low, high) <= 0) return 'unsure';
+  return 'gain';
+}
+
+/** One Swede's consumption-based emissions in a year, kg CO2e (Naturvårdsverket, 2024). */
+export const PERSON_YEAR_KG = 7500;
+/** Once around the Earth at the equator, km. */
+export const EARTH_KM = 40075;
+
+/**
+ * An amount of emissions as things people know: Swedes' years (or one Swede's
+ * days, under a year), and driving a petrol car (mil, or laps around the Earth
+ * from two laps up). Returns null for amounts too small to say anything with.
+ * @param {number} kg  the amount, not its sign
+ * @param {number} carKgPerKm  the car factor the tool uses
+ */
+export function comparisons(kg, carKgPerKm) {
+  const a = Math.abs(kg);
+  if (!(a > 0) || !(carKgPerKm > 0)) return null;
+  const years = a / PERSON_YEAR_KG;
+  const km = a / carKgPerKm;
+  return {
+    people: years >= 1 ? { kind: 'years', value: years } : { kind: 'days', value: years * 365 },
+    car: km >= 2 * EARTH_KM ? { kind: 'laps', value: km / EARTH_KM } : { kind: 'mil', value: km / 10 },
+  };
 }
 
 /**
- * The list as text for the text box in variant 3: one product type per line,
- * name and count, the way the list reader reads it back. Rows without a count
- * are left out: they have nothing to say yet.
- * @param {{category: string, count: number|null}[]} rows
- * @param {Record<string, {plural: string}>} catById
+ * A row of people for the amount: how many Swedes' years each figure stands
+ * for (1, 10, 100, ...) so that the far end fits in at most `max` figures, and
+ * how many figures the typical amount and the far end fill, as fractions.
+ * @param {number} kg  the typical amount, not its sign
+ * @param {number} farKg  the far end of the span, not its sign
+ * @param {number} [max]
  */
-export function rowsAsText(rows, catById) {
-  return counted(rows).map((r) => `${catById[r.category].plural} ${r.count}`).join('\n');
-}
-
-/**
- * Whether two lists hold the same product types with the same counts, in order.
- * @param {{category: string, count: number|null}[]} a
- * @param {{category: string, count: number|null}[]} b
- */
-export function sameRows(a, b) {
-  const x = counted(a);
-  const y = counted(b);
-  return x.length === y.length && x.every((r, i) => r.category === y[i].category && r.count === y[i].count);
+export function pictogram(kg, farKg, max = 50) {
+  const top = Math.max(Math.abs(kg), Math.abs(farKg)) / PERSON_YEAR_KG;
+  let per = 1;
+  while (top / per > max) per *= 10;
+  return { per, filled: Math.abs(kg) / PERSON_YEAR_KG / per, reach: top / per };
 }
