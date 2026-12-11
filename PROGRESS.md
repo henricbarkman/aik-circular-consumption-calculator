@@ -1,5 +1,12 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (Klar överst, och vad ändringen gjorde)
+- Demi, de två sakerna kvar från persona-testet: rutan för ett tal har nu fältet och Klar/Återställ överst, sedan en rad om vad ändringen gjorde, källtexten sist (avskild med en tunn linje). På mobil hamnade Klar förut under en lång källtext.
+- Raden om ändringen, när resultatet rör sig: "Med det här värdet blir utsläppen 116 kg högre, och resultatet ändras med under 1 %. Det syns inte i det stora resultatet, som är avrundat till 22 ton. Resorna är 925 kg, 4,1 % av det som undveks. Stapeln visar hur stora delarna är." Mäts mot samma uträkning med bara det här talet som när rutan öppnades, så en bockruta som slås på under tiden skylls inte på talet. Delen (resor, drift, lagning) nämns för tal som hör till den; procenten bara så länge resultatet håller sitt tecken. Ingen tröskel för "liten ändring": raden står varje gång resultatet rör sig, i källtextens storlek och färg. Skärmläsare får raden via en dold levande region.
+- Provat i Chromium och Firefox, dator och mobil: Klar ligger 14 px under fältet och ovanför den klistrade resultatlisten i alla fem testade rutor.
+- Granskat: code-reviewer (mätning mot fel utgångsläge, skärmläsarraden, tomt felmeddelande som lämnade ett mellanrum, ordval efter Återställ, flyttalsjämförelse). Alla lagade.
+- → Nästa: inget i den här tråden. Kvar sedan förut: sängar, högtalare, gräsklippare, spelkonsoler; licens, engelska.
+
 ## 2026-12-11 (hur byter man sina värden?)
 - Henric förstod inte meningen under rubriken ("Alla tal i uträkningen går att öppna, se källan till och byta mot era egna") och frågade hur man byter sina värden. Meningen beskrev en funktion utan att visa var den fanns, och inget syntes vara klickbart.
 - Demi: meningen säger nu "Klicka på ett tal i uträkningen nedan för att se var det kommer ifrån och skriva in ert eget värde", med länk till Så räknade vi (visas bara när en produkt är inlagd). Under rubriken Så räknade vi står samma sak kort. Varje tal som går att ändra har samma lilla pil som valen i meningen överst, och pilen vänds när talet är öppet. Rutan med källa och fält öppnas direkt under raden med talet (i steg 3 hamnade den förut sex rader och två förklaringar längre ner), och sidan rullar så att hela rutan syns utan att talet försvinner upptill, även med mobiltangentbordet uppe.

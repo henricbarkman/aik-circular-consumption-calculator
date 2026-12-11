@@ -549,6 +549,16 @@ details.why p { margin-top: 0.5rem; }
 .editor input[type='number']:focus-visible { border-color: var(--ink); }
 .editor-source { font-size: 0.92rem; color: var(--ink-mid); }
 .editor-source .kind { font-weight: 600; color: var(--ink); }
+/* What a change did to the result: quiet, the source's size and ink. */
+.editor-effect { font-size: 0.92rem; color: var(--ink-mid); }
+.editor-effect:empty { display: none; }
+/* An empty message takes no row (out of the grid's flow), yet stays in the
+   page, so its alert is heard when it fills. */
+.editor { position: relative; }
+.editor-msg:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.editor-effect a { color: inherit; }
+/* The source sits under Klar; a hairline keeps it apart from the buttons. */
+.editor-source { padding-top: 0.8rem; border-top: 1px solid #E6E3EC; }
 .editor-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .editor .btn { font-size: 0.88rem; padding: 0.4rem 0.9rem; }
 .editor .btn--solid { background: var(--ink); color: var(--paper); border-color: var(--ink); }
