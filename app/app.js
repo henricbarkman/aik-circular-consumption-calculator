@@ -1072,7 +1072,7 @@ function renderSteps(res) {
       title: isLoan() ? `Om varje ${w.one} hade varit ett nyköp` : 'Om allt hade köpts nytt',
       body: `${potentialLines}
         ${many ? `<p class="equation">Tillsammans ${res$(mass(res.potential))}</p>` : ''}
-        <p>Utsläppen från att tillverka lika många nya produkter. Det är den största möjliga nyttan, och den förutsätter att ${isLoan() ? `varje ${w.one} hade varit ett köp` : 'allt hade köpts nytt'} annars. Talen per produkt är typiska värden: öppna dem för att se källan, spannet och byta mot era egna.</p>`,
+        <p>Utsläppen från att tillverka lika många nya produkter. Det är den största möjliga nyttan, och den förutsätter att ${isLoan() ? `varje ${w.one} hade varit ett köp` : 'allt hade köpts nytt'} annars. Talen per produkt är typiska värden: klicka på dem för att se källan och spannet och byta mot era egna.</p>`,
       editors: lcaKeys,
     },
     isLoan() ? {
@@ -1120,9 +1120,24 @@ function renderSteps(res) {
     },
   ];
 
-  redraw($('steps'), steps.map((s) => `<li class="step${s.total ? ' step--total' : ''}${s.off ? ' is-off' : ''}">
+  redraw($('steps'), editorsUnderChips(steps.map((s) => `<li class="step${s.total ? ' step--total' : ''}${s.off ? ' is-off' : ''}">
       <div class="step-body"><h3>${s.title}</h3>${s.body}${(s.editors ?? []).map((k) => editor(k)).join('')}</div>
-    </li>`).join(''));
+    </li>`).join('')));
+}
+
+// Each editor goes right under the line its chip stands in, so the source and
+// the field open where the click was, not after the rest of the step (in step 3
+// that was six lines and two explanations further down). An editor whose chip
+// is not drawn stays at the end of its step.
+function editorsUnderChips(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  // Backwards, so editors that share a line keep their order under it.
+  for (const ed of [...t.content.querySelectorAll('[data-editor]')].reverse()) {
+    const line = ed.closest('.step')?.querySelector(atChip(ed.dataset.editor, ed.dataset.where))?.closest('p');
+    line?.after(ed);
+  }
+  return t.innerHTML;
 }
 
 // Every number the calculation used, in the order the steps use them.
@@ -1444,6 +1459,20 @@ $('btn-csv').addEventListener('click', () => {
 
 // ---------- Interaction in the steps ----------
 
+// Scrolls just enough that the opened editor shows to its end (the source and
+// Klar, not only the field), above the result bar that sticks to the bottom on
+// a phone, but never so far that the chip's own line leaves the top.
+function showEditor(chipEl, ed) {
+  if (!chipEl || !ed) return;
+  const gap = 16;
+  const bar = sticky.classList.contains('is-on') ? sticky.getBoundingClientRect().height : 0;
+  const top = chipEl.getBoundingClientRect().top - gap;
+  const over = ed.getBoundingClientRect().bottom - (innerHeight - bar - gap);
+  const by = top < 0 ? top : Math.min(Math.max(over, 0), top);
+  if (by === 0) return;
+  scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
 // The chips and editors work the same in the steps and in the table.
 function closeEditor() {
   const was = open;
@@ -1462,8 +1491,9 @@ for (const box of [$('steps'), $('sorts-table')]) {
       // Opening moves focus into the editor, with the number selected so typing
       // replaces it; closing puts focus back on the chip.
       const input = document.querySelector(`${atEditor(key, where)} input`);
-      input?.focus();
+      input?.focus({ preventScroll: true });
       input?.select();
+      showEditor(document.querySelector(atChip(key, where)), document.querySelector(atEditor(key, where)));
       return;
     }
     const reset = e.target.closest('[data-reset]');

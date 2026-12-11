@@ -431,6 +431,7 @@ table.sorts { min-width: 44rem; font-variant-numeric: tabular-nums; }
 .steps-head { display: grid; gap: 1rem; }
 @media (min-width: 56rem) { .steps-head { grid-template-columns: 1fr auto; align-items: end; } }
 
+.steps-lead { margin-top: 0.4rem; font-size: var(--t-body); color: var(--ink-mid); }
 .provenance { display: flex; flex-wrap: wrap; gap: 0.35rem 1.2rem; list-style: none; font-size: 0.88rem; color: var(--ink-light); }
 .provenance li { display: inline-flex; align-items: center; gap: 0.4rem; }
 
@@ -508,7 +509,24 @@ details.why p { margin-top: 0.5rem; }
 .chip[data-kind='example']::before, .mark--example { border-radius: 2px; border: 2px dashed var(--ink-light); }
 .chip[data-kind='user'] { background: var(--paper); border-color: var(--ink); }
 .chip[data-kind='user']::before, .mark--user { transform: rotate(45deg) scale(0.85); background: var(--ink); }
+/* The chevron says a chip opens, the same sign as the sentence's choices at the
+   top. It turns when the chip is open. Drawn as a mask so it takes the text
+   colour; forced-colours mode paints it ButtonText (end of file). */
+.chip::after {
+  content: '';
+  width: 0.62em; height: 0.42em;
+  flex: none;
+  margin-left: 0.05em;
+  background: currentColor;
+  opacity: 0.55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.15s ease;
+}
+.chip:hover::after, .chip:focus-visible::after, .chip[aria-expanded='true']::after { opacity: 1; }
+.chip[aria-expanded='true']::after { transform: rotate(180deg); }
 .chip:hover { border-color: var(--ink); }
+.chip:focus-visible { border-color: var(--ink); outline-offset: 2px; border-radius: 6px; }
 .chip[aria-expanded='true'] { border-color: var(--ink); background: #fff; }
 
 .editor {
@@ -630,6 +648,7 @@ footer.site p + p { margin-top: 0.5rem; }
 
 @media (forced-colors: active) {
   .chip, .editor { border: 1px solid CanvasText; }
+  .chip::after { forced-color-adjust: none; background: ButtonText; }
 }
 
 /* ---------- The sentence: each product type a token ---------- */

@@ -69,7 +69,7 @@
       <p class="ask-list needs-calc">Många sorter? <button type="button" class="linkbtn" id="btn-list">Läs in en lista</button> (Excel eller CSV med sort och antal per rad) eller <a href="#" id="dl-template" download="ccc-mall.csv">hämta en mall</a>.</p>
       <input type="file" id="in-list" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,text/csv,text/plain" hidden>
       <div role="status" aria-live="polite"><div class="list-report" id="list-report" hidden></div></div>
-      <p class="ask-sub needs-calc">Vad betydde det för klimatet? Alla tal i uträkningen går att öppna, se källan till och byta mot era egna.</p>
+      <p class="ask-sub needs-calc">Vad betydde det för klimatet?<span class="only-calc"> Klicka på ett tal i <a href="#steps-h">uträkningen nedan</a> för att se var det kommer ifrån och skriva in ert eget värde.</span></p>
     </section>
 
     <aside class="result needs-calc" aria-label="Resultat">
@@ -125,7 +125,10 @@
 
     <section class="steps needs-calc only-calc" aria-labelledby="steps-h">
       <div class="steps-head">
-        <h2 id="steps-h">Så räknade vi</h2>
+        <div>
+          <h2 id="steps-h">Så räknade vi</h2>
+          <p class="steps-lead">Klicka på ett tal för att se källan och byta mot ert eget.</p>
+        </div>
         <ul class="provenance" aria-label="Vad märkena betyder">
           <li><span class="mark mark--source"></span>Källa</li>
           <li><span class="mark mark--assumption"></span>Antagande i metoden</li>
