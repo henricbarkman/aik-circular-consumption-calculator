@@ -59,7 +59,7 @@
     <div class="wrap workspace">
     <section class="ask" aria-label="Vad vill du räkna på?">
       <h1 id="ask-h1" class="needs-calc is-tokens">
-        Hos oss har <span id="sentence-rows"></span><button type="button" class="slot-add" id="btn-add-row" aria-label="Lägg till en sorts produkt"><span aria-hidden="true">+</span>&#8201;fler</button>
+        <span class="sentence-flow"><span class="sentence-lead">Hos oss har </span><span id="sentence-rows"></span><button type="button" class="slot-add" id="btn-add-row" aria-label="Lägg till en sorts produkt"><span aria-hidden="true">+</span>&#8201;fler</button></span>
         <span class="method-slot"><label class="visually-hidden" for="in-method">Hur produkterna har cirkulerat</label><select class="slot" id="in-method"></select>.</span>
       </h1>
       <p class="ask-note needs-calc" id="method-note" hidden></p>
@@ -86,12 +86,16 @@
             <p class="result-figure only-calc" id="out-figure"></p>
             <p class="result-caption only-calc" id="out-caption">koldioxidekvivalenter som inte släpptes ut.</p>
           </div>
-          <div class="fig-extra" id="out-extra" hidden></div>
-          <p class="result-help only-calc">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
+          <div class="fig-span only-calc" id="out-span"></div>
         </div>
-        <div class="only-calc">
-          <p class="result-note" id="out-note"></p>
+        <div class="result-more only-calc">
+          <div class="fig-cmp" id="out-cmp"></div>
           <p class="negative-note" id="out-negative" hidden></p>
+          <div class="fine">
+            <p class="result-note" id="out-note"></p>
+            <p class="result-help">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
+            <p class="cmp-src" id="out-src"></p>
+          </div>
           <div class="result-actions">
             <button class="btn" type="button" id="btn-copy">Kopiera uträkningen</button>
             <button class="btn" type="button" id="btn-link">Kopiera länk till uträkningen</button>

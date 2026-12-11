@@ -10,10 +10,11 @@ test('a list saved from Swedish Excel: header, semicolons, compounds, a total li
   assert.deepEqual(res.rows, [
     { category: 'klader', count: 420 },   // 120 jackets + 300 jeans
     { category: 'bord', count: 12 },
+    { category: 'lampor', count: 8 },     // a lamp, not a table
     { category: 'stolar', count: 40 },
   ]);
   const l = byName(res);
-  assert.equal(l.Bordslampa.reason, 'unknown');  // a lamp, not a table
+  assert.equal(l.Bordslampa.category, 'lampor');
   assert.equal(l.Summa.reason, 'total');         // never counted twice, and said to be a total
   assert.equal(l.Summa.category, null);
 });
@@ -32,11 +33,11 @@ test('blank counts in the template are lines the shop does not have, not errors'
 });
 
 test('a line without a count that is not a template line is shown, not dropped', () => {
-  const res = parseList('Tröjor;\nLampor;\n');
+  const res = parseList('Tröjor;\nMattor;\n');
   // "Tröjor;" is a known type with a blank count: skipped like a template line.
-  // "Lampor;" is unknown and blank: shown so the reader sees it was not counted.
+  // "Mattor;" is unknown and blank: shown so the reader sees it was not counted.
   assert.deepEqual(res.rows, []);
-  assert.equal(byName(res).Lampor.reason, 'nocount');
+  assert.equal(byName(res).Mattor.reason, 'nocount');
 });
 
 test('Windows-1252 bytes from older Excel decode to å, ä, ö', () => {
@@ -153,11 +154,11 @@ test('a text article number does not take the name column', () => {
 // From the persona test and the code review 2026-09-30.
 
 test('a till export names small appliances its own way', () => {
-  const res = parseList('Varugrupp;Antal\nSmåapparater kök;400\nTotalt;400\nLampor;80\n');
+  const res = parseList('Varugrupp;Antal\nSmåapparater kök;400\nTotalt;400\nMattor;80\n');
   assert.deepEqual(res.rows, [{ category: 'kok', count: 400 }]);
   const l = byName(res);
   assert.equal(l.Totalt.reason, 'total');
-  assert.equal(l.Lampor.reason, 'unknown');
+  assert.equal(l.Mattor.reason, 'unknown');
 });
 
 test('grouped thousands with a comma are a thousand, not one', () => {
@@ -178,4 +179,36 @@ test('a total line is not counted, even when it names a product', () => {
   const res = parseList('Tröjor;300\nByxor;200\nSumma kläder;500\nKläder totalt;500\n');
   assert.deepEqual(res.rows, [{ category: 'klader', count: 500 }]);   // 300 + 200, not 1 500
   assert.deepEqual(res.lines.filter((l) => l.reason === 'total').map((l) => l.name), ['Summa kläder', 'Kläder totalt']);
+});
+
+
+// Henric 2026-12-11: small power tools, smaller furnishings, lamps, vacuum
+// cleaners and tablets.
+test('the new types and what only looks like them', () => {
+  const res = parseList('Sort;Antal\nSticksågar;3\nExcenterslip;2\nBlomvaser;10\nKaffekoppar;20\nHanddukar;6\nHalsdukar;4\nGolvlampa;1\nGlödlampor;50\nFicklampa;2\nDammsugare;5\nRobotdammsugare;1\nSurfplattor;7\nMattor;3\n');
+  const l = byName(res);
+  assert.equal(l['Sticksågar'].category, 'borr');
+  assert.equal(l['Excenterslip'].category, 'borr');
+  assert.equal(l['Blomvaser'].category, 'inredning');
+  assert.equal(l['Kaffekoppar'].category, 'inredning');
+  assert.equal(l['Handdukar'].category, 'inredning');
+  assert.equal(l['Halsdukar'].category, 'klader');   // the longer word wins
+  assert.equal(l['Golvlampa'].category, 'lampor');
+  assert.equal(l['Dammsugare'].category, 'dammsugare');
+  assert.equal(l['Surfplattor'].category, 'surfplattor');
+  for (const name of ['Glödlampor', 'Ficklampa', 'Robotdammsugare', 'Mattor']) assert.equal(l[name].reason, 'unknown', name);
+});
+
+// Code review 2026-12-11: short endings matched unrelated compounds, so they
+// match only as whole words, and the common compounds are listed.
+test('short endings of the new types do not swallow other things', () => {
+  for (const w of ['canvas', 'bilduk', 'plexiglas', 'kikarglas', 'stormugg', 'sugkopp', 'toalettskål', 'kökarmatur', 'mintablet', 'tröjslip', 'skoslip', 'cykellampa']) {
+    assert.deepEqual(typesOf(w), [], w);
+  }
+  for (const w of ['glas', 'vinglas', 'kopp', 'kaffekopp', 'vas', 'blomvas', 'duk', 'bordsduk', 'skål', 'fruktskål']) {
+    assert.deepEqual(typesOf(w), ['inredning'], w);
+  }
+  assert.deepEqual(typesOf('armatur'), ['lampor']);
+  assert.deepEqual(typesOf('tablet'), ['surfplattor']);
+  assert.deepEqual(typesOf('vinkelslip'), ['borr']);
 });

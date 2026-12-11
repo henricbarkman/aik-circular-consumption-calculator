@@ -1,8 +1,29 @@
 // The page's rules for typed values and links, run without a page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { counted, listPerVisit, pruneOverrides, methodFromLink, embedFromLink } from '../app/state.js';
-import { METHODS } from '../app/factors.js';
+import { counted, listPerVisit, pruneOverrides, methodFromLink, embedFromLink, grouped } from '../app/state.js';
+import { METHODS, CATEGORIES, GROUPS } from '../app/factors.js';
+
+test('every product type has a group the lists name, and grouping keeps every type once', () => {
+  for (const c of CATEGORIES) assert.ok(GROUPS.includes(c.group), `${c.id} has group ${c.group}`);
+  const flat = grouped(CATEGORIES, GROUPS).flatMap((g) => g.cats.map((c) => c.id));
+  assert.deepEqual([...flat].sort(), CATEGORIES.map((c) => c.id).sort());
+});
+
+test('old links with borr open small power tools, the id kept on purpose', () => {
+  const borr = CATEGORIES.find((c) => c.id === 'borr');
+  assert.equal(borr.plural, 'små elverktyg');
+  assert.equal(borr.lca.value, 23.5); // the drill's value, so old results do not move
+});
+
+test('a group the order does not name comes last, and a type without one lands under Annat', () => {
+  const cats = [{ id: 'a', group: 'Ny' }, { id: 'b', group: 'Först' }, { id: 'c' }, { id: 'd', group: 'Först' }];
+  assert.deepEqual(grouped(cats, ['Först', 'Tom']), [
+    { label: 'Först', cats: [cats[1], cats[3]] },
+    { label: 'Ny', cats: [cats[0]] },
+    { label: 'Annat', cats: [cats[2]] },
+  ]);
+});
 
 test('a row counts only with both a count and a type: the page opens with neither', () => {
   // The page opens with one blank row (Henric 2026-12-11), and nothing is counted.

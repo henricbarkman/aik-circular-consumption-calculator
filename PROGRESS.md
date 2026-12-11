@@ -1,5 +1,21 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (panel A, tätare brickor, nya sorter)
+- Henric valde panel A ("A blir bra!") och sa att radavståndet mellan brickorna var för stort. Samma dag: "Borrskruvdragare - ge den ett bredare begrepp ... Mindre inredning borde vara med också", och fundera på kategorierna i stort.
+- Panelen: B, C och `?panel` är borta, A:s regler gäller utan prefix. Meningen: "Hos oss har", brickorna och "+ fler" ligger i en flexrad (`.sentence-flow`) med 10 px mellan raderna och 9 px mellan brickorna, i stället för rubrikens radhöjd (~55 px). Provat med 1, 3, 12 och 19 sorter, dator, mobil och inbäddat.
+- Sorterna: borrskruvdragare blev små elverktyg (id `borr` kvar, gamla länkar ger samma tal). Nya: inredningsdetaljer, lampor, dammsugare, surfplattor. Källor och förslag som inte byggdes: `docs/research-categories-2026-12-11.md`.
+- Granskat: code-reviewer (korta ordslut i listtolken matchade plexiglas, toalettskål, kökarmatur; nu hela ord, med test), fact-verifier (Nesta-sidan, Ledvance-värdet, "brittisk" studie rättade).
+- → Väntar på Henric: förslagen (leksaker, barnkläder, sängar, högtalare, gräsklippare, spelkonsoler).
+
+## 2026-12-11 (lugnare resultatpanel, stilad sortlista)
+- Henric: resultatpanelen känns rörig, många storlekar. Använd frontend-design. Tillägg samma morgon: sortväljarens lista ser konstig ut (systemblått, ingen luft); egen stil, gärna grupperad, och nya sorter ska gå att lägga till utan designändring.
+- Demi: tre storlekar i panelen (siffran, 18 px, 14 px) och två textfärger; jämförelsen med talet först i textstorlek, nollan som axeletikett under linjalen, flaggan i linjalens bildtext, spannet sagt en gång (noten säger vad spannet gäller). Vänsterspalten i en storlek och färg, tunnare fokusring, i meningen visar brickans kant fokus. Tre panelvarianter på förhandsadressen med `?panel=a|b|c` (bara i adressfältet): A trappan (en spalt, jämförelsen som mening), B två ytor (svaret på mörkt, resten på en ljus yta tonad efter resultatet), C liggaren (talen i en högerställd kolumn).
+- Sortlistorna: `group` per sort och `GROUPS` i factors.js, `grouped()` i state.js (okänd grupp hamnar sist, ingen grupp blir Annat), `<optgroup>` i meningen och i tabellens lägg-till-lista. Stilen med `appearance: base-select` (Chrome/Edge 135+, Safari 27); Firefox visar sin vanliga lista, grupperad.
+- Granskat: code-reviewer, inga fel; parameterläsningen gjord robust.
+- Förhandsadress: https://lugn-panel.ccc-cqo.pages.dev, branch `feature/calm-panel`, inte mergad.
+- → Väntar på Henric: A, B, C eller en blandning, och ja till produktion.
+- → Nästa: efter hans val, ta bort de andra varianterna och `panel`, merga, publicera, röktesta inbäddningen. Ett annat jobb byter borrskruvdragare och lägger till mindre inredning efter det här; nya sorter behöver bara en `group`.
+
 ## 2026-12-11 (tom start)
 - Henric: "Är det förinlagt så att sidan alltid startar med 1200 kläder inlagt? Ta bort det isf tycker jag." Ja, det var förinlagt (state.rows och `?vad=` utan antal).
 - Demi: sidan utan `rader` startar tom. Meningen har en streckad bricka att fylla i (tomt antal, "välj sort"); resultatpanelen säger "Resultatet visas här", stegen och källtabellen har en rad om att de visas när en produkt är inlagd. Ingen siffra, inga nollor, ingen uppräkning förrän både antal och sort finns; då räknas resultatet upp från noll som förut. "+ fler" syns först när något räknas. Väljs sorten först flyttas markören till antalet. `?vad=` utan antal: sorten förvald, antalet tomt, och sorten följer med i adressen (`vad=`) tills antalet finns. Länkar med `rader` som förut. Alla kategorier-tabellen står kvar i tomt läge.

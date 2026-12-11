@@ -16,20 +16,24 @@ const WORDS = {
   stolar: ['stol', 'stolar', 'pall', 'pallar'],
   soffor: ['soffa', 'soffor'],
   bord: ['bord'],
+  inredning: ['inredning', 'inredningsdetalj', 'inredningsdetaljer', 'prydnad', 'prydnader', 'prydnadssak', 'prydnadssaker', '=vas', '=vaser', 'blomvas', 'blomvaser', 'golvvas', 'golvvaser', 'ljusstake', 'ljusstakar', 'ljuslykta', 'ljuslyktor', 'kruka', 'krukor', 'gardin', 'gardiner', 'kudde', 'kuddar', 'kuddfodral', 'pläd', 'plädar', '=duk', '=dukar', 'bordsduk', 'bordsdukar', 'handduk', 'handdukar', 'hemtextil', 'hemtextilier', 'porslin', '=glas', 'dricksglas', 'vinglas', 'snapsglas', 'ölglas', 'tallrik', 'tallrikar', '=kopp', '=koppar', 'kaffekopp', 'kaffekoppar', 'tekopp', 'tekoppar', '=mugg', '=muggar', 'kaffemugg', 'kaffemuggar', '=skål', '=skålar', 'fruktskål', 'fruktskålar', 'servis', 'serviser', 'husgeråd', 'köksgeråd'],
+  lampor: ['lampa', 'lampor', '=armatur', '=armaturer', 'taklampsarmatur', 'lampett', 'lampetter'],
   mobiler: ['=mobil', '=mobiler', 'mobiltelefon', 'mobiltelefoner', 'telefon', 'telefoner', 'smartphone', 'smartphones', 'iphone', 'iphones'],
   datorer: ['=dator', '=datorer', 'laptop', 'laptops', 'macbook', 'macbooks', 'chromebook', 'chromebooks'],
   tv: ['=tv', '=tvar', '=tvn', '=teve', 'tvapparat', 'tvapparater'],
-  borr: ['=borr', 'slagborr', 'slagborrar', 'borrmaskin', 'borrmaskiner', 'skruvdragare', 'borrskruvdragare'],
+  surfplattor: ['surfplatta', 'surfplattor', 'ipad', 'ipads', '=tablet', '=tablets'],
+  borr: ['=borr', 'slagborr', 'slagborrar', 'borrmaskin', 'borrmaskiner', 'skruvdragare', 'borrskruvdragare', 'elverktyg', 'sticksåg', 'sticksågar', 'cirkelsåg', 'cirkelsågar', 'tigersåg', 'tigersågar', 'excenterslip', 'excenterslipar', 'planslip', 'planslipar', 'bandslip', 'bandslipar', 'vinkelslip', 'vinkelslipar', 'slipmaskin', 'slipmaskiner', 'putsmaskin', 'putsmaskiner', 'multiverktyg', 'multimaskin', 'multimaskiner'],
   skidor: ['skida', 'skidor'],
   skridskor: ['skridsko', 'skridskor'],
   cyklar: ['cykel', 'cyklar'],
   elcyklar: ['elcykel', 'elcyklar'],
   bocker: ['bok', 'böcker', 'pocket', 'pocketar'],
   kok: ['köksapparat', 'köksapparater', 'småapparat', 'småapparater', 'hushållsapparat', 'hushållsapparater', 'köksmaskin', 'köksmaskiner', 'mixer', 'mixrar', 'brödrost', 'brödrostar', 'vattenkokare', 'kaffebryggare', 'kaffemaskin', 'kaffemaskiner', 'elvisp', 'elvispar', 'våffeljärn', 'matberedare', 'juicepress'],
+  dammsugare: ['dammsugare', 'dammsugarna', 'handdammsugare'],
 };
 
 // Real words that end like a product type but are something else.
-const NOT = new Set(['motorcykel', 'motorcyklar', 'elsparkcykel', 'elsparkcyklar', 'sparkcykel', 'sparkcyklar', 'motionscykel', 'motionscyklar', 'disko', 'snömobil', 'snömobiler', 'lastpall', 'lastpallar', 'rullskridsko', 'rullskridskor']);
+const NOT = new Set(['motorcykel', 'motorcyklar', 'elsparkcykel', 'elsparkcyklar', 'sparkcykel', 'sparkcyklar', 'motionscykel', 'motionscyklar', 'disko', 'snömobil', 'snömobiler', 'lastpall', 'lastpallar', 'rullskridsko', 'rullskridskor', 'glödlampa', 'glödlampor', 'ledlampa', 'ledlampor', 'lågenergilampa', 'lågenergilampor', 'ficklampa', 'ficklampor', 'pannlampa', 'pannlampor', 'cykellampa', 'cykellampor', 'robotdammsugare']);
 
 // A line that adds up the others. Shown as such, so it is never mistaken for a
 // product type the tool lacks.

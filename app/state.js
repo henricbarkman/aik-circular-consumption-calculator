@@ -100,3 +100,22 @@ export function comparisons(kg, carKgPerKm) {
     car: km >= 2 * EARTH_KM ? { kind: 'laps', value: km / EARTH_KM } : { kind: 'mil', value: km / 10 },
   };
 }
+
+/**
+ * Product types under their headings, for the lists that choose a type: the
+ * groups in the order `order` gives, then any group it does not name, in the
+ * order the types come. A type without a group lands under "Annat", so a new
+ * type always shows up somewhere.
+ * @param {{id: string, group?: string}[]} cats  the types to list, in their own order
+ * @param {string[]} order  GROUPS from factors.js
+ * @returns {{label: string, cats: object[]}[]}  only groups with a type in them
+ */
+export function grouped(cats, order) {
+  const byLabel = new Map(order.map((label) => [label, []]));
+  for (const c of cats) {
+    const label = c.group || 'Annat';
+    if (!byLabel.has(label)) byLabel.set(label, []);
+    byLabel.get(label).push(c);
+  }
+  return [...byLabel].filter(([, list]) => list.length).map(([label, list]) => ({ label, cats: list }));
+}

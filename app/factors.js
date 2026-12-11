@@ -37,6 +37,16 @@ const JOHNSON_PLEPYS = { title: 'Product-Service Systems and Sustainability: Ana
 const KAU_2023 = { title: 'Fritidsbankens betydelse för barns och ungas idrott och fritid', org: 'Karlstads universitet', year: 2023, url: 'https://www.fritidsbanken.se/wp-content/uploads/2023/04/Presentation-fritidsbanker-24-april-2023.pdf' };
 const CICERO_2021 = { title: 'Bærekraftig deling i norske kommuner: status og nye muligheter', org: 'CICERO, Julsrud', year: 2021, url: 'https://hdl.handle.net/11250/2737245' };
 const VESTBLAD = { title: 'Cirkulerande återanvändning av sportartiklar', org: 'Vestblad, Karlstads universitet', year: 2016, url: 'https://kau.diva-portal.org/smash/get/diva2:940899/FULLTEXT01.pdf' };
+// Added 2026-12-11 with small power tools, smaller furnishings, lamps, vacuum
+// cleaners and tablets. Research: docs/research-categories-2026-12-11.md.
+const IMPACT_APPLIANCES = { title: 'Impact CO2, elektriska apparater', org: 'ADEME (franska miljömyndigheten)', year: 2018, url: 'https://impactco2.fr/outils/electromenager' };
+const RESTART = { title: 'Restarters.net, utsläpp per sorts produkt', org: 'The Restart Project', year: 2021, url: 'https://github.com/TheRestartProject/restarters.net/blob/master/database/migrations/2021_08_13_000439_update_lca_unpowered_categories.php' };
+const LOT_IMPACT = { title: 'How we calculate our impact', org: 'Library of Things, London', year: 2023, url: 'https://www.libraryofthings.co.uk/blog/how-we-calculate-our-impact' };
+const LOT_NESTA = { title: 'Library of Things: Independent evaluation', org: 'Lewis, Jones och Davis för Nesta', year: 2019, url: 'https://media.nesta.org.uk/documents/Library_of_Things_-_Evaluation_Report.pdf' };
+const RK_DK_2025 = { title: 'Klimaeffekten af genbrug', org: 'Norion för Røde Kors Danmark', year: 2025, url: 'https://www.rodekors.dk/sites/rodekors.dk/files/2025-09/Fortr%C3%A6ngt%20CO2e_R%C3%B8deKors_Rapport.pdf' };
+const NV_TEXTIL = { title: 'Klimatdata för textilier', org: 'Roos och Larsson, Swerea IVF, för Naturvårdsverket', year: 2018, url: 'https://www.naturvardsverket.se/globalassets/amnen/textil/rapport-klimatdata-for-textilier-swerea-2018.pdf' };
+const CASAMAYOR = { title: 'Comparative life cycle assessment of LED lighting products', org: 'Casamayor, Su och Ren, Lighting Research & Technology', year: 2018, url: 'https://eprints.whiterose.ac.uk/id/eprint/163488/7/PubSub9107_Su.pdf' };
+const LEDVANCE = { title: 'Product Environmental Profile LEDV-00082', org: 'Ledvance', year: 2026, url: 'https://ledvance.com/media/resource/original/asset-13395733.pdf' };
 
 // Share of circulations that replace a new purchase, one per method. Henric
 // 2026-10-01: renting and lending are asked differently and answer differently,
@@ -161,11 +171,17 @@ const perVisit = (value, why) => ({ value, kind: 'assumption', why });
 // LCA is kg CO2e for one newly produced item. `value` is the typical item the
 // calculation uses; `low` and `high` are the span the sources give, shown next to
 // the result so the uncertainty stays visible without making the headline a range.
-// Categories without a citable per-item figure (children's clothes, toys, tents,
-// bookshelves, prams) are left out rather than guessed.
+// Categories without a citable per-item figure (tents, bookshelves, prams, rugs,
+// mirrors) are left out rather than guessed. Proposals that were not built, and
+// why: docs/research-categories-2026-12-11.md.
+//
+// `group` is the heading the type stands under in the lists that choose a type.
+// The lists show the groups in GROUPS order; a group not named there comes
+// last, so a new type needs only its own group line, never a change to the page.
+export const GROUPS = ['Kläder och skor', 'Möbler och inredning', 'Elektronik', 'Hem och verktyg', 'Fritid och sport', 'Böcker'];
 export const CATEGORIES = [
   {
-    id: 'klader', plural: 'kläder', singular: 'ett nytt klädesplagg',
+    id: 'klader', group: 'Kläder och skor', plural: 'kläder', singular: 'ett nytt klädesplagg',
     lca: {
       value: 9, low: 5.2, high: 23.2, kind: 'source',
       sources: [
@@ -192,7 +208,7 @@ export const CATEGORIES = [
     spread: 'En t-shirt och ett par jeans hamnar långt ifrån varandra, och en kappa ännu längre. Material och vikt avgör mest.',
   },
   {
-    id: 'skor', plural: 'par skor', singular: 'ett nytt par skor',
+    id: 'skor', group: 'Kläder och skor', plural: 'par skor', singular: 'ett nytt par skor',
     lca: { low: 13.4, high: 18.7, kind: 'source', sources: [BC_2018], note: 'Tillverkning fram till butik. Läderskor 13,4, textilskor 17,3 och sportskor 18,7 kg.' },
     itemsPerTrip: perVisit(1, 'Skor köps oftast ett par i taget.'),
     loansPerPurchase: {
@@ -204,7 +220,7 @@ export const CATEGORIES = [
     spread: 'Läderskor ligger lägst och sportskor högst.',
   },
   {
-    id: 'stolar', plural: 'stolar', singular: 'en ny stol',
+    id: 'stolar', group: 'Möbler och inredning', plural: 'stolar', singular: 'en ny stol',
     lca: { value: 24.8, typical: 'ADEME:s värde för en trästol med klädsel, mitt i spannet.', low: 18.6, high: 34.4, kind: 'source', sources: [BC_2018], note: 'Tillverkning fram till butik. Trästol 18,6, trä med klädsel 24,8 och plaststol 34,4 kg.' },
     itemsPerTrip: perVisit(2, 'Stolar hämtas ofta två eller fler åt gången.'),
     loansPerPurchase: {
@@ -217,7 +233,7 @@ export const CATEGORIES = [
     spread: 'En enkel trästol ligger lägst, en plaststol högst.',
   },
   {
-    id: 'soffor', plural: 'soffor', singular: 'en ny soffa',
+    id: 'soffor', group: 'Möbler och inredning', plural: 'soffor', singular: 'en ny soffa',
     lca: { low: 179, high: 198, kind: 'source', sources: [BC_2018], note: 'Tillverkning fram till butik. Textilklädd 179, läder 182 och bäddsoffa 198 kg.' },
     itemsPerTrip: perVisit(1, 'En soffa är alltid en egen resa.'),
     loansPerPurchase: {
@@ -230,7 +246,7 @@ export const CATEGORIES = [
     spread: 'Stomme, stoppning och klädsel står för det mesta. En bäddsoffa ligger högst.',
   },
   {
-    id: 'bord', plural: 'bord', singular: 'ett nytt bord',
+    id: 'bord', group: 'Möbler och inredning', plural: 'bord', singular: 'ett nytt bord',
     lca: {
       value: 60.1, low: 60.1, high: 80.2, kind: 'source',
       typical: 'Ett representativt bord enligt ADEME.',
@@ -248,7 +264,42 @@ export const CATEGORIES = [
     spread: 'Ett massivt träbord ligger högre än ett genomsnittligt.',
   },
   {
-    id: 'mobiler', plural: 'mobiltelefoner', singular: 'en ny mobiltelefon',
+    // Henric 2026-12-11: "mindre inredning borde vara med". Bounded by what the
+    // one source carries: decor, glass and porcelain, home textiles. Lamps are
+    // their own type, rugs, mirrors and pictures have no value yet.
+    id: 'inredning', group: 'Möbler och inredning', plural: 'inredningsdetaljer', singular: 'en ny inredningsdetalj',
+    lca: {
+      value: 3.5, low: 2.2, high: 6.9, kind: 'source', sources: [RK_DK_2025, NV_TEXTIL],
+      typical: 'Röda Korsets värde för prydnadssaker och annat till hemmet, i snitt 633 gram.',
+      note: 'Prydnadssaker, glas och porslin, hemtextilier som gardiner, dukar och kuddar. Tillverkning och frakt till butik, uträknat ur stickprov i Röda Korsets butiker i Danmark: köksgeråd som glas och porslin 2,2 kg (466 gram i snitt), prydnadssaker och annat till hemmet 3,5 kg och hemtextilier 6,9 kg (537 gram) (s. 14 och 22). Lampor är en egen sort. Mattor, speglar och tavlor räknas inte hit, för dem finns inget värde. Svenska beräkningar av hemtextil ger mer, omkring 24 kg per kilo textil (Naturvårdsverket 2018, figur 8), alltså ungefär 13 kg för en gardin på ett halvt kilo.',
+    },
+    itemsPerTrip: perVisit(2.5, 'Samma tal som för kläder, där en studie räknar med två till tre plagg per besök (Mistra Future Fashion 2019). Ingen källa mäter det för inredning.'),
+    loansPerPurchase: {
+      value: 10, kind: 'assumption',
+      why: 'Ett lån räknas som en hyra på ett år, som för möbler. Ingen källa mäter hur länge prydnadssaker, porslin och hemtextilier används. Tio år är samma som för en lampa. Hyrs dukar, vaser eller ljusstakar till en fest över en dag är ett lån en mycket mindre del: ändra då talet.',
+    },
+    repairShare: REPAIR_SHARE_OTHER,
+    repairKg: repairSmall('inredning'),
+    spread: 'Röda Korset lägger samma tillägg för tillverkningen på varje gram, så värdena följer mest vikten. En tung kruka eller en stor gardin ligger högre än en vas.',
+  },
+  {
+    id: 'lampor', group: 'Möbler och inredning', plural: 'lampor', singular: 'en ny lampa',
+    lca: {
+      value: 15, low: 15, high: 129, kind: 'source', sources: [RESTART, CASAMAYOR],
+      typical: 'Reparationskaférörelsens värde för en lampa på 2,68 kg, 14,96 kg avrundat (Restart Project).',
+      note: 'Bord-, golv- och taklampor. Tillverkning. I en studie av två bordslampor med LED gav den ena 16,4 kg (2,1 kg tung) och den andra 129 kg (4,4 kg tung) (Casamayor m.fl. 2018, tabell 3).',
+    },
+    itemsPerTrip: perVisit(1, 'En lampa i taget.'),
+    loansPerPurchase: {
+      value: 10, kind: 'assumption',
+      why: 'Ett lån räknas som en hyra på ett år, som för möbler. Ingen källa mäter hur länge en lampa i ett hem används. Tio år är ett antagande: en tillverkare räknar med tio års drift för en spotlight i en butik (Ledvance 2026, tabell 2).',
+    },
+    repairShare: REPAIR_SHARE_OTHER,
+    repairKg: repairSmall('lampor'),
+    spread: 'Vikten och elektroniken avgör mest. Spannet är brett: den tyngre lampan i studien gav åtta gånger så mycket som den lättare.',
+  },
+  {
+    id: 'mobiler', group: 'Elektronik', plural: 'mobiltelefoner', singular: 'en ny mobiltelefon',
     lca: {
       value: 55, typical: 'IVL:s värde för en ny smarttelefon (s. 21), en svensk källa mitt i spannet.',
       low: 32.7, high: 79.3, kind: 'source', sources: [IVL_IT, FAIRPHONE, IMPACT_DIGITAL],
@@ -266,7 +317,7 @@ export const CATEGORIES = [
     spread: 'Nästan allt kommer från tillverkningen av chip och skärm. Större och nyare modeller ligger högre.',
   },
   {
-    id: 'datorer', plural: 'bärbara datorer', singular: 'en ny bärbar dator',
+    id: 'datorer', group: 'Elektronik', plural: 'bärbara datorer', singular: 'en ny bärbar dator',
     lca: {
       value: 182, typical: 'ADEME:s och Arcep:s genomsnitt för en bärbar dator från 2025.',
       low: 89, high: 280, kind: 'source',
@@ -288,7 +339,7 @@ export const CATEGORIES = [
     spread: 'Skärmstorlek, minne och grafikkort styr. Tillverkningen står för det mesta.',
   },
   {
-    id: 'tv', plural: 'tv-apparater', singular: 'en ny tv',
+    id: 'tv', group: 'Elektronik', plural: 'tv-apparater', singular: 'en ny tv',
     lca: {
       value: 328, typical: 'ADEME:s och Arcep:s genomsnitt för en tv från 2025.',
       low: 328, high: 500, kind: 'source', sources: [IMPACT_DIGITAL, BC_2018],
@@ -305,21 +356,44 @@ export const CATEGORIES = [
     spread: 'Skärmstorleken avgör nästan allt.',
   },
   {
-    id: 'borr', plural: 'borrskruvdragare', singular: 'en ny sladdlös borrskruvdragare',
-    lca: { value: 23.5, typical: 'ADEME:s värde för en sladdlös borrskruvdragare.', low: 11.8, high: 35.3, kind: 'source', sources: [BC_2019], note: 'Tillverkning fram till butik. ADEME anger 23,5 kg med en osäkerhet på 50 procent. Spannet här är 23,5 kg plus och minus 50 procent. Bara en källa finns.' },
+    id: 'surfplattor', group: 'Elektronik', plural: 'surfplattor', singular: 'en ny surfplatta',
+    lca: {
+      value: 83.9, typical: 'ADEME:s och Arcep:s genomsnitt för en surfplatta från 2025.',
+      low: 40.9, high: 83.9, kind: 'source', sources: [IMPACT_DIGITAL, BC_2018],
+      note: 'Tillverkning fram till butik. ADEME:s äldre värden från 2018: en liten surfplatta 40,9, en vanlig 63,2 och en med löstagbart tangentbord 82,2 kg, med en osäkerhet på 50 procent.',
+    },
+    itemsPerTrip: perVisit(1, 'En surfplatta i taget.'),
+    loansPerPurchase: {
+      value: 3, kind: 'source', sources: [IMPACT_DIGITAL],
+      typical: 'En hyra på ett år av en surfplatta som används i tre.',
+      note: 'Ett lån räknas som en hyra på ett år, den kortaste som möbler och elektronik brukar hyras ut för. ADEME räknar med att en surfplatta används i tre år. Lånas den ut en termin är ett lån en mindre del: ändra då talet.',
+    },
+    repairShare: REPAIR_SHARE_OTHER,
+    repairKg: repairSmall('surfplattor'),
+    spread: 'Skärmstorleken avgör mest: en liten surfplatta ligger på ungefär hälften av en stor.',
+  },
+  {
+    // Henric 2026-12-11: cordless drills widened to small power tools. The id
+    // stays 'borr', so old links with rader=borr.N keep working and open this type.
+    id: 'borr', group: 'Hem och verktyg', plural: 'små elverktyg', singular: 'ett nytt litet elverktyg',
+    lca: {
+      value: 23.5, low: 23.5, high: 31.7, kind: 'source', sources: [BC_2019, RESTART, LOT_IMPACT],
+      typical: 'ADEME:s värde för en sladdlös borrskruvdragare.',
+      note: 'Handhållna elverktyg: borrmaskiner, skruvdragare, sticksågar, sliprar. Tillverkning fram till butik. ADEME anger 23,5 kg för en sladdlös borrskruvdragare och 31,7 kg för en sticksåg på 720 W, båda med en osäkerhet på 50 procent. Reparationskaférörelsen räknar med 26,65 kg för ett elverktyg i snitt (Restart Project), och Library of Things i London med 24 kg för en borrmaskin. Sliprar, vinkelslipar och cirkelsågar har inga egna värden. Större maskiner som gräsklippare ligger högre och räknas inte hit.',
+    },
     itemsPerTrip: perVisit(1, 'Ett verktyg per lån är det vanliga.'),
     loansPerPurchase: {
       value: 20, low: 5, high: 100, kind: 'source',
-      sources: [{ title: 'Assessing the environmental potential of collaborative consumption', org: 'Martin, Lazarevic och Gullström, Sustainability', year: 2019, url: 'https://doi.org/10.3390/su11010190' }],
+      sources: [{ title: 'Assessing the environmental potential of collaborative consumption', org: 'Martin, Lazarevic och Gullström, Sustainability', year: 2019, url: 'https://doi.org/10.3390/su11010190' }, LOT_NESTA],
       typical: 'Studiens antagande att ett lån räcker till fem användningar.',
-      note: 'Studien räknar med att en egen borrskruvdragare används 20 gånger om året i fem år, alltså 100 gånger, och att den som hyr en använder den 5 till 20 gånger (s. 5 till 7). Ett lån ersätter då 1/5 till 1/20 av ett köp, och 1/100 om det bara används en gång. Ingen har mätt hur ofta en borrmaskin används: påståendet att den bara används 13 minuter under hela sitt liv har ingen källa.',
+      note: 'Studien räknar med att en egen borrskruvdragare används 20 gånger om året i fem år, alltså 100 gånger, och att den som hyr en använder den 5 till 20 gånger (s. 5 till 7). Ett lån ersätter då 1/5 till 1/20 av ett köp, och 1/100 om det bara används en gång. Hos Library of Things i London var ett lån av en borrmaskin i snitt en dag (Nesta 2019, s. 31). Ingen har mätt hur ofta ett elverktyg används: påståendet att en borrmaskin bara används 13 minuter under hela sitt liv har ingen källa.',
     },
     repairShare: REPAIR_SHARE_OTHER,
     repairKg: repairSmall('verktyg'),
-    spread: 'Råvarorna står för ungefär två tredjedelar, 15 av 23,5 kg.',
+    spread: 'Råvarorna står för ungefär två tredjedelar: 15 av 23,5 kg för borrskruvdragaren och 18 av 31,7 kg för sticksågen.',
   },
   {
-    id: 'skidor', plural: 'par skidor', singular: 'ett nytt par skidor',
+    id: 'skidor', group: 'Fritid och sport', plural: 'par skidor', singular: 'ett nytt par skidor',
     lca: {
       value: 29, typical: 'RISE värde för ett par slalomskidor för vuxna, från utvärderingen av Fritidsbanken.',
       low: 15, high: 29, kind: 'source',
@@ -339,7 +413,7 @@ export const CATEGORIES = [
   {
     // Henric 2026-10-01: skates were his example of a loan used on the spot. No
     // source measures a whole skate, so the value is a lower bound and says so.
-    id: 'skridskor', plural: 'par skridskor', singular: 'ett nytt par skridskor',
+    id: 'skridskor', group: 'Fritid och sport', plural: 'par skridskor', singular: 'ett nytt par skridskor',
     lca: {
       value: 11.8, low: 11.8, high: 20, kind: 'source',
       typical: 'Bara materialen i ett par hockeyskridskor för vuxna, storlek 43/44. Det är en undre gräns.',
@@ -356,7 +430,7 @@ export const CATEGORIES = [
     spread: 'Bara en källa finns, och den räknar bara materialen.',
   },
   {
-    id: 'cyklar', plural: 'cyklar', singular: 'en ny cykel',
+    id: 'cyklar', group: 'Fritid och sport', plural: 'cyklar', singular: 'en ny cykel',
     lca: {
       low: 96, high: 150, kind: 'source',
       sources: [ECF, PRIVETT],
@@ -373,7 +447,7 @@ export const CATEGORIES = [
     spread: 'Bara två källor finns, och de räknar olika. Ramens material och vikt avgör mest.',
   },
   {
-    id: 'elcyklar', plural: 'elcyklar', singular: 'en ny elcykel',
+    id: 'elcyklar', group: 'Fritid och sport', plural: 'elcyklar', singular: 'en ny elcykel',
     lca: {
       low: 134, high: 261, kind: 'source',
       sources: [ECF, BC_2019],
@@ -391,7 +465,7 @@ export const CATEGORIES = [
     spread: 'Batteriet och motorn gör skillnaden mot en vanlig cykel.',
   },
   {
-    id: 'bocker', plural: 'böcker', singular: 'en ny bok',
+    id: 'bocker', group: 'Böcker', plural: 'böcker', singular: 'en ny bok',
     // Henric 2026-09-30: the Swedish figure.
     lca: {
       value: 0.56, low: 0.56, high: 1.32, kind: 'source',
@@ -411,7 +485,7 @@ export const CATEGORIES = [
     spread: 'Papperet och frakten avgör mest. En bok från ett utländskt förlag fraktas längre.',
   },
   {
-    id: 'kok', plural: 'små köksapparater', singular: 'en ny liten köksapparat',
+    id: 'kok', group: 'Hem och verktyg', plural: 'små köksapparater', singular: 'en ny liten köksapparat',
     lca: {
       value: 36.6, typical: 'Medianen av sex apparater: mitt emellan en kaffebryggare på 31,9 och en matberedare på 41,3 kg.',
       low: 9.9, high: 98, kind: 'source', sources: [BC_2018, BC_2019],
@@ -425,6 +499,24 @@ export const CATEGORIES = [
     repairShare: REPAIR_SHARE_OTHER,
     repairKg: { value: 1.2, low: 0.2, high: 2.2, kind: 'source', sources: [PRIVETT], typical: 'Mitten av spannet.', note: 'Lågt: snittet för en lagning på reparationskafé, där hälften inte behövde reservdelar. Högt: ett nytt värmeelement. En ny motor ger 4,8 kg.' },
     spread: 'En vattenkokare ligger lägst, en mikrovågsugn högst.',
+  },
+  {
+    // The item repair cafés see most often (Open Repair Data, 2026).
+    id: 'dammsugare', group: 'Hem och verktyg', plural: 'dammsugare', singular: 'en ny dammsugare',
+    lca: {
+      value: 47.3, low: 47.3, high: 52.4, kind: 'source', sources: [BC_2018, IMPACT_APPLIANCES],
+      typical: 'ADEME:s värde för en dammsugare med påse.',
+      note: 'Hushållsdammsugare, inte robotdammsugare. Tillverkning fram till butik. Med påse 47,3 och utan påse 52,4 kg, med en osäkerhet på 30 procent. Impact CO2 visar samma värde.',
+    },
+    itemsPerTrip: perVisit(1, 'En dammsugare i taget.'),
+    loansPerPurchase: {
+      value: 8, kind: 'source', sources: [IMPACT_APPLIANCES],
+      typical: 'En dammsugare som används i åtta år.',
+      note: 'Ett lån räknas som en hyra på ett år, den kortaste som möbler och elektronik brukar hyras ut för. ADEME räknar med att en dammsugare används i åtta år. Lånas den några dagar till en flyttstädning är ett lån en mycket mindre del: ändra då talet.',
+    },
+    repairShare: REPAIR_SHARE_OTHER,
+    repairKg: repairSmall('dammsugare'),
+    spread: 'Råvarorna står för ungefär 20 av 47 kg, monteringen och frakten för 17.',
   },
 ];
 
