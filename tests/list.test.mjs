@@ -198,3 +198,17 @@ test('the new types and what only looks like them', () => {
   assert.equal(l['Surfplattor'].category, 'surfplattor');
   for (const name of ['Glödlampor', 'Ficklampa', 'Robotdammsugare', 'Mattor']) assert.equal(l[name].reason, 'unknown', name);
 });
+
+// Code review 2026-12-11: short endings matched unrelated compounds, so they
+// match only as whole words, and the common compounds are listed.
+test('short endings of the new types do not swallow other things', () => {
+  for (const w of ['canvas', 'bilduk', 'plexiglas', 'kikarglas', 'stormugg', 'sugkopp', 'toalettskål', 'kökarmatur', 'mintablet', 'tröjslip', 'skoslip', 'cykellampa']) {
+    assert.deepEqual(typesOf(w), [], w);
+  }
+  for (const w of ['glas', 'vinglas', 'kopp', 'kaffekopp', 'vas', 'blomvas', 'duk', 'bordsduk', 'skål', 'fruktskål']) {
+    assert.deepEqual(typesOf(w), ['inredning'], w);
+  }
+  assert.deepEqual(typesOf('armatur'), ['lampor']);
+  assert.deepEqual(typesOf('tablet'), ['surfplattor']);
+  assert.deepEqual(typesOf('vinkelslip'), ['borr']);
+});

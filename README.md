@@ -50,6 +50,14 @@ All factors and their sources: [app/factors.js](app/factors.js) and [docs/resear
 
 Decisions on how the tool calculates, kept so they can be reviewed or presented later. Newest first.
 
+- **2026-12-11, small power tools, smaller furnishings, lamps, vacuum cleaners and tablets** (Henric asked for the first two; the method is unchanged). Research: [docs/research-categories-2026-12-11.md](docs/research-categories-2026-12-11.md).
+  - Cordless drills became small power tools. The id stays `borr`, so old links open the new type, and the typical value is still the drill's 23.5 kg; the span is now ADEME's drill to jigsaw, 23.5 to 31.7 kg, instead of the drill's own ±50 %.
+  - Smaller furnishings (`inredning`: decor, glass and porcelain, home textiles) from Røde Kors Danmark 2025: 3.5 kg typical, 2.2 to 6.9. Rugs, mirrors and pictures are left out, for lack of a value.
+  - Lamps (`lampor`) are their own type because they sit about four times higher (Restart Project 15 kg, a study's two LED table lamps 16 and 129 kg).
+  - Vacuum cleaners and tablets: ADEME values, and ADEME's years of use give L (8 and 3).
+  - Proposed, not built: toys and children's clothes (Røde Kors has values; children's clothes reopens the 2026-10-01 decision), beds, speakers, lawnmowers, games consoles.
+  - List words match short endings ("glas", "skål", "kopp") only as whole words, so "plexiglas" or "toalettskål" are reported as unknown, never counted.
+
 - **2026-12-10, the net per product type** (Demi; the method itself is unchanged).
   - The table "Vad varje sort bidrar med" shows each row's avoided emissions, trips and operations, and net. The shared costs are already sums over rows: each row's trips come from its own visits and shop visits, its operations from its own items. Split that way, the rows add up exactly to the total net; the table rounds to whole kilos, so its sum can differ by a kilo or two and the page says so.
   - One exception, and the table notes it: when books are lent alongside other things, the car share is one visit-weighted average for the whole list (see 2026-09-30), so a book row carries the average, not 38 %.

@@ -287,12 +287,12 @@ export const CATEGORIES = [
     lca: {
       value: 15, low: 15, high: 129, kind: 'source', sources: [RESTART, CASAMAYOR],
       typical: 'Reparationskaférörelsens värde för en lampa på 2,68 kg, 14,96 kg avrundat (Restart Project).',
-      note: 'Bord-, golv- och taklampor. Tillverkning. I en brittisk studie av två bordslampor med LED gav den ena 16,4 kg (2,1 kg tung) och den andra 129 kg (4,4 kg tung) (Casamayor m.fl. 2018, tabell 3).',
+      note: 'Bord-, golv- och taklampor. Tillverkning. I en studie av två bordslampor med LED gav den ena 16,4 kg (2,1 kg tung) och den andra 129 kg (4,4 kg tung) (Casamayor m.fl. 2018, tabell 3).',
     },
     itemsPerTrip: perVisit(1, 'En lampa i taget.'),
     loansPerPurchase: {
       value: 10, kind: 'assumption',
-      why: 'Ett lån räknas som en hyra på ett år, som för möbler. En armatur antas hålla i tio år när belysning i byggnader räknas (Ledvance 2026, tabell 2). Ingen källa mäter hur länge en lampa i ett hem används.',
+      why: 'Ett lån räknas som en hyra på ett år, som för möbler. Ingen källa mäter hur länge en lampa i ett hem används. Tio år är ett antagande: en tillverkare räknar med tio års drift för en spotlight i en butik (Ledvance 2026, tabell 2).',
     },
     repairShare: REPAIR_SHARE_OTHER,
     repairKg: repairSmall('lampor'),
@@ -386,7 +386,7 @@ export const CATEGORIES = [
       value: 20, low: 5, high: 100, kind: 'source',
       sources: [{ title: 'Assessing the environmental potential of collaborative consumption', org: 'Martin, Lazarevic och Gullström, Sustainability', year: 2019, url: 'https://doi.org/10.3390/su11010190' }, LOT_NESTA],
       typical: 'Studiens antagande att ett lån räcker till fem användningar.',
-      note: 'Studien räknar med att en egen borrskruvdragare används 20 gånger om året i fem år, alltså 100 gånger, och att den som hyr en använder den 5 till 20 gånger (s. 5 till 7). Ett lån ersätter då 1/5 till 1/20 av ett köp, och 1/100 om det bara används en gång. Hos Library of Things i London var ett lån i snitt en dag (Nesta 2019, s. 18). Ingen har mätt hur ofta ett elverktyg används: påståendet att en borrmaskin bara används 13 minuter under hela sitt liv har ingen källa.',
+      note: 'Studien räknar med att en egen borrskruvdragare används 20 gånger om året i fem år, alltså 100 gånger, och att den som hyr en använder den 5 till 20 gånger (s. 5 till 7). Ett lån ersätter då 1/5 till 1/20 av ett köp, och 1/100 om det bara används en gång. Hos Library of Things i London var ett lån av en borrmaskin i snitt en dag (Nesta 2019, s. 31). Ingen har mätt hur ofta ett elverktyg används: påståendet att en borrmaskin bara används 13 minuter under hela sitt liv har ingen källa.',
     },
     repairShare: REPAIR_SHARE_OTHER,
     repairKg: repairSmall('verktyg'),

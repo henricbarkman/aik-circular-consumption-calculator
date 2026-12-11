@@ -1,5 +1,12 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (panel A, tätare brickor, nya sorter)
+- Henric valde panel A ("A blir bra!") och sa att radavståndet mellan brickorna var för stort. Samma dag: "Borrskruvdragare - ge den ett bredare begrepp ... Mindre inredning borde vara med också", och fundera på kategorierna i stort.
+- Panelen: B, C och `?panel` är borta, A:s regler gäller utan prefix. Meningen: "Hos oss har", brickorna och "+ fler" ligger i en flexrad (`.sentence-flow`) med 10 px mellan raderna och 9 px mellan brickorna, i stället för rubrikens radhöjd (~55 px). Provat med 1, 3, 12 och 19 sorter, dator, mobil och inbäddat.
+- Sorterna: borrskruvdragare blev små elverktyg (id `borr` kvar, gamla länkar ger samma tal). Nya: inredningsdetaljer, lampor, dammsugare, surfplattor. Källor och förslag som inte byggdes: `docs/research-categories-2026-12-11.md`.
+- Granskat: code-reviewer (korta ordslut i listtolken matchade plexiglas, toalettskål, kökarmatur; nu hela ord, med test), fact-verifier (Nesta-sidan, Ledvance-värdet, "brittisk" studie rättade).
+- → Väntar på Henric: förslagen (leksaker, barnkläder, sängar, högtalare, gräsklippare, spelkonsoler).
+
 ## 2026-12-11 (lugnare resultatpanel, stilad sortlista)
 - Henric: resultatpanelen känns rörig, många storlekar. Använd frontend-design. Tillägg samma morgon: sortväljarens lista ser konstig ut (systemblått, ingen luft); egen stil, gärna grupperad, och nya sorter ska gå att lägga till utan designändring.
 - Demi: tre storlekar i panelen (siffran, 18 px, 14 px) och två textfärger; jämförelsen med talet först i textstorlek, nollan som axeletikett under linjalen, flaggan i linjalens bildtext, spannet sagt en gång (noten säger vad spannet gäller). Vänsterspalten i en storlek och färg, tunnare fokusring, i meningen visar brickans kant fokus. Tre panelvarianter på förhandsadressen med `?panel=a|b|c` (bara i adressfältet): A trappan (en spalt, jämförelsen som mening), B två ytor (svaret på mörkt, resten på en ljus yta tonad efter resultatet), C liggaren (talen i en högerställd kolumn).
