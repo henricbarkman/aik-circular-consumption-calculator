@@ -203,6 +203,8 @@ input.slot::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .ask-list { margin-top: 1.25rem; max-width: var(--measure); font-size: var(--t-body); color: var(--ink-mid); }
 .ask-note { margin-top: 0.75rem; max-width: var(--measure); font-size: var(--t-body); color: var(--ink-mid); }
 .ask-list, .ask-note, .ask-sub { text-wrap: pretty; }
+/* What a loan method means: same size, the darker ink, so it is read first. */
+.ask-note .method-what { color: var(--ink); }
 .linkbtn {
   font: inherit; font-weight: 600; color: var(--lavender-text);
   background: none; border: 0; padding: 0; cursor: pointer;
