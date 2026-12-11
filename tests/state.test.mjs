@@ -10,6 +10,12 @@ test('every product type has a group the lists name, and grouping keeps every ty
   assert.deepEqual([...flat].sort(), CATEGORIES.map((c) => c.id).sort());
 });
 
+test('old links with borr open small power tools, the id kept on purpose', () => {
+  const borr = CATEGORIES.find((c) => c.id === 'borr');
+  assert.equal(borr.plural, 'små elverktyg');
+  assert.equal(borr.lca.value, 23.5); // the drill's value, so old results do not move
+});
+
 test('a group the order does not name comes last, and a type without one lands under Annat', () => {
   const cats = [{ id: 'a', group: 'Ny' }, { id: 'b', group: 'Först' }, { id: 'c' }, { id: 'd', group: 'Först' }];
   assert.deepEqual(grouped(cats, ['Först', 'Tom']), [
