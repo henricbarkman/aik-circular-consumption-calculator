@@ -1,5 +1,13 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (kategoriernas källor, inga tomma rubriker)
+- Henric: "Kategorin Källa, vad innebär den? Det är en grön prick, men inget att trycka på." Och om tomt startläge: "de här två rubrikerna har ju inget innehåll."
+- Demi: kolumnen Typ i Alla kategorier är borta (alla rader var källa). Varje rad går att öppna, som tabellen per sort, och visar typiskt värde och spann med källornas not (sidnummer där noten har dem) och länkar, plus var Per besök och lånets andel kommer ifrån; ett antagande står som "Antagande i metoden". Mittenvärdet säger nu att mitten är ett val i metoden. Så räknade vi och Källor och antaganden är helt dolda, rubrikerna också, tills en produkt är inlagd; Alla kategorier är ett eget avsnitt och står kvar. Tabellen byggs i table.js (`categoriesHtml`) med test.
+- Provat i Chromium: dator, mobil 390 px, inbäddat 420 px, tomt, en och tolv sorter, tomt till ifyllt.
+- Granskat: code-reviewer, inga fel; test för tabellen saknades, nu tillagt och mutationsprovat.
+- Mergat (PR #6), publicerat (v=64da0254d4), röktestat live.
+- → Nästa: inget i den här tråden. Kvar som förslag: sängar, högtalare, gräsklippare, spelkonsoler; licens, engelska.
+
 ## 2026-12-11 (barnkläder och leksaker)
 - Henric: "Ja, låt det bli en egen sort" om barnkläder (ändrar oktoberbeslutet, nytt beslut i README Method decisions), plus leksaker. Ja till produktion.
 - Demi: barnkläder (`barnklader`, Kläder och skor) 2,8 kg, spann 2,8 till 12,7 (uträknat: ADEME:s t-shirt och jeans skalade med barnplaggens vikt, 215 mot ~393 g). Lagningsandel 82 %, lagningsmaterial, plagg per besök och driften (Myrorna) som vuxenkläder, via flaggan `clothes`; L = 8 som antagande. Leksaker (`leksaker`, Fritid och sport) 7,8 kg, spann 0,6 (gosedjur, Henriksen 2024, SLU) till 10,4 (leksak med batteri, Restart). Listinläsningen: barn-/baby-/bebis-/junior-ord och "Tröjor, barn" blir barnkläder, rader med både barn och vuxen ("Barnkläder dam") rapporteras som tvetydiga; korta leksaksord som hela ord, bromsklossar och djurleksaker räknas inte. Underlag: research-categories, avsnitt 8.
