@@ -47,10 +47,6 @@
     if (new URLSearchParams(location.search).get('inbaddad') === '1') {
       document.documentElement.classList.add('is-embed');
     }
-    // How the result panel is laid out while Henric chooses (panel=a|b|c on the
-    // preview). Set before the page is drawn; app.js keeps it in the address bar.
-    var cccPanel = new URLSearchParams(location.search).get('panel');
-    document.documentElement.classList.add('panel-' + (cccPanel === 'b' || cccPanel === 'c' ? cccPanel : 'a'));
   </script>
 </head>
 <body>
@@ -63,7 +59,7 @@
     <div class="wrap workspace">
     <section class="ask" aria-label="Vad vill du räkna på?">
       <h1 id="ask-h1" class="needs-calc is-tokens">
-        Hos oss har <span id="sentence-rows"></span><button type="button" class="slot-add" id="btn-add-row" aria-label="Lägg till en sorts produkt"><span aria-hidden="true">+</span>&#8201;fler</button>
+        <span class="sentence-flow"><span class="sentence-lead">Hos oss har </span><span id="sentence-rows"></span><button type="button" class="slot-add" id="btn-add-row" aria-label="Lägg till en sorts produkt"><span aria-hidden="true">+</span>&#8201;fler</button></span>
         <span class="method-slot"><label class="visually-hidden" for="in-method">Hur produkterna har cirkulerat</label><select class="slot" id="in-method"></select>.</span>
       </h1>
       <p class="ask-note needs-calc" id="method-note" hidden></p>

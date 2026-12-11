@@ -241,19 +241,13 @@ const fitPanel = () => resultPanel.style.setProperty('--stick', `${Math.min(24, 
 new ResizeObserver(fitPanel).observe(resultPanel);
 addEventListener('resize', fitPanel);
 
-// The panel layout being tried on the preview (panel=a|b|c, set on <html> by the
-// inline script). Like the embed flag it stays in the address bar only, never in
-// a copied link.
-const panelWay = ['a', 'b', 'c'].find((w) => w === new URLSearchParams(location.search).get('panel')) ?? null;
-
-function linkForState({ embed = false, bar = false } = {}) {
+function linkForState({ embed = false } = {}) {
   const q = new URLSearchParams();
   // Before anything is counted, a chosen type still follows the link, as vad=.
   if (!isEmpty()) q.set('rader', counted().map((r) => `${r.category}.${r.count}`).join(','));
   else if (state.rows[0]?.category) q.set('vad', state.rows[0].category);
   q.set('hur', state.method);
   if (embed) q.set('inbaddad', '1');
-  if (bar && panelWay) q.set('panel', panelWay);
   if (!state.transportOn) q.set('resor_med', '0');
   if (!state.opsOn) q.set('drift_med', '0');
   for (const [key, v] of Object.entries(state.overrides)) {
@@ -674,7 +668,7 @@ function render() {
   $('method-note').hidden = !isLoan();
   $('method-note').textContent = methodNote();
   // The address bar always holds the calculation on screen, without piling up history.
-  history.replaceState(null, '', linkForState({ embed: embedded, bar: true }));
+  history.replaceState(null, '', linkForState({ embed: embedded }));
   if (embedded) $('embed-full').href = linkForState();
 }
 

@@ -618,16 +618,23 @@ footer.site p + p { margin-top: 0.5rem; }
 /* The sentence stays; each product type is a token half its size, with the
    × inside, so twelve of them read as one block of the sentence. */
 .ask h1.is-tokens { max-width: 24ch; }
+/* "Hos oss har", the tokens and "+ fler" wrap as one flex row with a gap of
+   their own. As inline text in the headline, every row of tokens took the
+   headline's line height, about 55 px apart with twelve types (Henric
+   2026-12-11). The method stays a line of the headline under them. */
+.sentence-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.5rem; }
+.sentence-lead { white-space: nowrap; }
+#sentence-rows { display: contents; }
+.sentence-flow + .method-slot { display: block; margin-top: 0.22em; }
 .tok {
   display: inline-flex; align-items: center; flex-wrap: nowrap;
   max-width: 100%;
   font-size: 0.5em; line-height: 1.2; letter-spacing: -0.01em;
-  margin: 0 0.25em 0.35em 0;
+  margin: 0;
   padding: 0.22em 0.35em 0.22em 0.75em;
   background: var(--mint-faint);
   border: 1.5px solid var(--mint-light);
   border-radius: 999px;
-  vertical-align: 0.3em;
 }
 .tok:focus-within { border-color: var(--mint-text); }
 .tok .slot { background-image: none; padding: 0; min-width: 0; }
@@ -641,7 +648,7 @@ footer.site p + p { margin-top: 0.5rem; }
 .tok-gap { white-space: pre; }
 .tok .row-remove { font-size: 0.62em; vertical-align: middle; margin-left: 0.4em; width: max(2em, 26px); height: max(2em, 26px); border-color: transparent; }
 .tok .row-remove:hover { border-color: var(--ink); }
-.is-tokens .slot-add { font-size: 0.5em; font-weight: 600; vertical-align: 0.3em; margin: 0 0.4em 0.35em 0; padding: 0.22em 0.8em; border: 1.5px dashed var(--lavender); border-radius: 999px; text-decoration: none; }
+.is-tokens .slot-add { font-size: 0.5em; font-weight: 600; margin: 0; padding: 0.22em 0.8em; border: 1.5px dashed var(--lavender); border-radius: 999px; text-decoration: none; }
 .is-tokens .slot-add:hover { background: var(--lavender-faint); }
 /* One product type: the token is most of the sentence, so it gets more of its size. */
 .is-tokens .tok:only-child { font-size: 0.72em; }
@@ -780,53 +787,15 @@ footer.site p + p { margin-top: 0.5rem; }
 .result-more { display: flex; flex-direction: column; gap: 1.5rem; }
 .result-more > :empty { display: none; }
 
-/* A: the steps. One column; size and space do all the work. The comparison is
-   one sentence, the buttons come next, the small print last. */
-.panel-a .fig-cmp .cmp-lead, .panel-a .cmp, .panel-a .cmp li { display: inline; }
-.panel-a .cmp li:last-child::after { content: '.'; }
-.panel-a .cmp-range { display: block; }
-.panel-a .result-actions { order: 2; }
-.panel-a .fine { order: 3; }
-.panel-a .result-more { margin-top: 0.75rem; }
-
-/* B: two surfaces. The dark stage holds the answer only; what it means and
-   what it rests on sit on a light surface under it, tinted by how sure the
-   result is. */
-.panel-b .result { overflow: hidden; }
-.panel-b .result-inner { padding: 0; gap: 0; }
-.panel-b .result-main { padding: clamp(2.5rem, 7vh, 4.5rem) var(--gutter) 1.75rem; }
-.panel-b .result-more { padding: 1.75rem var(--gutter) 2rem; background: var(--mint-faint); color: var(--ink); }
-.panel-b .tone-loss .result-more { background: var(--lavender-faint); }
-.panel-b .tone-unsure .result-more { background: var(--cream); }
-.panel-b .cmp, .panel-b .result-note strong { color: var(--ink); }
-.panel-b .cmp-lead, .panel-b .cmp-or { color: var(--ink-mid); }
-.panel-b .cmp-range, .panel-b .fine { color: var(--ink-mid); }
-.panel-b .negative-note { color: var(--ink); border-left-color: var(--lavender-text); }
-.panel-b .result .btn { color: var(--ink); text-decoration-color: var(--ink-light); }
-.panel-b .result .btn:hover { color: var(--ink); text-decoration-color: var(--ink); }
-.panel-b .cmp { display: grid; gap: 0.2rem; margin-top: 0.15rem; }
-@media (min-width: 64rem) {
-  .panel-b .result-main { padding: 2rem 1.9rem 1.6rem; }
-  .panel-b .result-more { padding: 1.6rem 1.9rem 1.9rem; }
-}
-@media (min-width: 44rem) and (max-width: 63.99rem) {
-  .panel-b .result-inner { align-items: stretch; }
-  .panel-b .result-main { padding-bottom: clamp(2.5rem, 7vh, 4.5rem); }
-}
-
-/* C: the ledger. The comparisons as a column of numbers, set right so their
-   ends line up, with the words beside them, like an account of what was
-   avoided. */
-.panel-c .fig-cmp { display: grid; gap: 0.4rem; }
-.panel-c .cmp-lead { font-size: var(--t-small); }
-.panel-c .cmp { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.35rem; }
-.panel-c .cmp li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
-.panel-c .cmp-or { display: none; }
-.panel-c .cmp-n { justify-self: end; }
-.panel-c .cmp-range { margin-top: 0.15rem; }
-.panel-c .result-actions { order: 2; }
-.panel-c .fine { order: 3; }
-.panel-c .result-more { margin-top: 0.75rem; }
+/* The steps (panel A, chosen 2026-12-11). One column; size and space do all
+   the work. The comparison is one sentence, the buttons come next, the small
+   print last. */
+.fig-cmp .cmp-lead, .cmp, .cmp li { display: inline; }
+.cmp li:last-child::after { content: '.'; }
+.cmp-range { display: block; }
+.result-actions { order: 2; }
+.fine { order: 3; }
+.result-more { margin-top: 0.75rem; }
 
 /* ---------- The lists that choose a type: the page's own, where the browser lets us ---------- */
 
