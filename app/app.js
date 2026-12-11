@@ -589,6 +589,8 @@ inMethod.addEventListener('change', () => {
 // The one editor open, and where: in the steps or in the table per product
 // type. The same number has a chip in both, and only the one clicked opens.
 let open = null;
+// The result last drawn, for the editor's line on what a change did.
+let shownRes = null;
 const isOpen = (key, where) => open?.key === key && open.where === where;
 const idOf = (key, where) => `${where}-${key.replace(':', '-')}`;
 const atEditor = (key, where) => `[data-editor="${key}"][data-where="${where}"]`;
@@ -605,16 +607,68 @@ function editor(key, where = 'steps') {
   const { d, c } = spec(key);
   const hidden = isOpen(key, where) ? '' : 'hidden';
   const id = idOf(key, where);
+  // The field and Klar first, then what the change did, the source last: on a
+  // phone a long source pushed Klar below the keyboard (persona test
+  // 2026-12-11), and a line that appears while typing must not push it again.
+  const effect = isOpen(key, where) ? effectText(key) : '';
   return `<div class="editor" id="editor-${id}" data-editor="${key}" data-where="${where}" ${hidden}>
     <label for="in-${id}">${d.label(c)}</label>
     <div class="editor-fields"><span>${d.unit}<input id="in-${id}" data-keep="editor:${where}:${key}" type="number" min="${d.min}" max="${d.max}" step="${d.step ?? 1}" value="${f.value ?? ''}"></span></div>
     <p class="editor-msg" role="alert"></p>
-    <p class="editor-source">${provenanceText(f)}</p>
     <div class="editor-actions">
       <button type="button" class="btn" data-reset="${key}" ${f.kind === 'user' ? '' : 'disabled'}>Återställ</button>
       <button type="button" class="btn btn--solid" data-close="${key}">Klar</button>
     </div>
+    <p class="editor-effect">${effect}</p>
+    <p class="editor-source">${provenanceText(f)}</p>
   </div>`;
+}
+
+// What the number just typed did to the result: the result now against the
+// same calculation with this one number as it was when the box was opened, so
+// a toggle or a count changed meanwhile is not put on the number. The figure at the top is rounded (82 ton), so a change of a few
+// hundred kg in the trips left it as it was and read as if the change had not
+// taken (persona test 2026-12-11). Said every time the result moves, with the
+// size of the part this number belongs to, so the reason shows: trips are a
+// small part of what is avoided, and the bar shows it.
+const PARTS = {
+  trip: { name: 'Resorna', kg: (r) => r.transportKg },
+  ops: { name: 'Driften', kg: (r) => r.opsKg },
+  repair: { name: 'Lagningen', kg: (r) => r.repairKg },
+};
+const PART_OF = {
+  carPct: 'trip', trips: 'trip', km: 'trip', carEf: 'trip', tripPct: 'trip',
+  itemsPerTrip: 'trip', itemsPerVisit: 'trip', opEf: 'ops', repairKg: 'repair',
+};
+function netWith(key, value) {
+  const had = Object.hasOwn(state.overrides, key);
+  const kept = state.overrides[key];
+  if (value === undefined) delete state.overrides[key];
+  else state.overrides[key] = value;
+  try { return calculate(inputs()).net; } finally {
+    if (had) state.overrides[key] = kept;
+    else delete state.overrides[key];
+  }
+}
+function effectText(key) {
+  const res = shownRes;
+  if (!res || !open || !('start' in open)) return '';
+  const was = netWith(key, open.start);
+  const diff = res.net - was;
+  if (Math.abs(diff) < 1e-9) return '';
+  const size = Math.abs(diff) < 0.5 ? 'under 1 kg' : mass(Math.abs(diff));
+  // Said as emissions, which reads right whichever side of zero the result is:
+  // "higher" for a loss that shrank would read as the wrong way round. The share
+  // only while the result keeps its sign; across zero a percentage says nothing.
+  const sameSide = was !== 0 && Math.sign(res.net) === Math.sign(was);
+  let text = `Med det här värdet blir utsläppen ${size} ${diff > 0 ? 'lägre' : 'högre'}${sameSide ? `, och resultatet ändras med ${pct(Math.abs(diff), Math.abs(was))}` : ''}.`;
+  if (mass(res.net) === mass(was)) text += ` Det syns inte i det stora resultatet, som är avrundat till ${mass(Math.abs(res.net))}.`;
+  const part = PARTS[PART_OF[key.split(':')[0]]];
+  const kg = part?.kg(res);
+  if (part && kg > 0 && res.avoided > 0) {
+    text += ` ${part.name} är ${mass(kg)}, ${pct(kg, res.avoided)} av det som undveks. <a href="#flow-h">Stapeln</a> visar hur stora delarna är.`;
+  }
+  return text;
 }
 
 // Redraws a part of the page and puts back the number field being typed in, as
@@ -656,6 +710,7 @@ function render() {
   if (empty) renderEmpty();
   else {
     const res = calculate(inputs());
+    shownRes = res;
     renderResult(res);
     renderBars(res);
     renderSteps(res);
@@ -1486,6 +1541,12 @@ function showEditor(chipEl, ed) {
   setTimeout(() => vv.removeEventListener('resize', again), 1000);
 }
 
+// The editor is drawn anew on every change, and a live region drawn already
+// filled is not read out, so a screen reader hears the effect from one that stays.
+function announceEffect(key, where) {
+  $('effect-live').textContent = document.querySelector(`${atEditor(key, where)} .editor-effect`)?.textContent ?? '';
+}
+
 // The chips and editors work the same in the steps and in the table.
 function closeEditor() {
   const was = open;
@@ -1499,7 +1560,8 @@ for (const box of [$('steps'), $('sorts-table')]) {
     if (chipEl) {
       const { field: key, where } = chipEl.dataset;
       if (isOpen(key, where)) return closeEditor();
-      open = { key, where };
+      // The number as it stands when the box opens, to measure changes from.
+      open = { key, where, start: state.overrides[key] };
       render();
       // Opening moves focus into the editor, with the number selected so typing
       // replaces it; closing puts focus back on the chip.
@@ -1514,6 +1576,7 @@ for (const box of [$('steps'), $('sorts-table')]) {
       const key = reset.dataset.reset;
       const where = reset.closest('[data-editor]').dataset.where;
       delete state.overrides[key]; render();
+      announceEffect(key, where);
       document.querySelector(`${atEditor(key, where)} input`)?.focus();
       return;
     }
@@ -1550,6 +1613,7 @@ for (const box of [$('steps'), $('sorts-table')]) {
     state.overrides[key] = Number(e.target.value);
     msg.textContent = '';
     render();
+    announceEffect(key, ed.dataset.where);
   });
 }
 
