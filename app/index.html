@@ -49,7 +49,8 @@
     }
     // How the result panel is laid out while Henric chooses (panel=a|b|c on the
     // preview). Set before the page is drawn; app.js keeps it in the address bar.
-    document.documentElement.classList.add('panel-' + ({ b: 'b', c: 'c' }[new URLSearchParams(location.search).get('panel')] || 'a'));
+    var cccPanel = new URLSearchParams(location.search).get('panel');
+    document.documentElement.classList.add('panel-' + (cccPanel === 'b' || cccPanel === 'c' ? cccPanel : 'a'));
   </script>
 </head>
 <body>
