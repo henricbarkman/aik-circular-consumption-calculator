@@ -4,7 +4,7 @@ import { CATEGORIES, GROUPS, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
 import { counted as countedOf, listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons, grouped } from './state.js?v=dev';
-import { csvText, decimal, orderRows } from './table.js?v=dev';
+import { csvText, decimal, orderRows, sourceList, categoriesHtml } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -641,8 +641,7 @@ function provenanceText(f) {
   const span = def.low != null ? ` ${spread} ${def.typical ?? ''}` : '';
   const base = (() => {
     if (def.kind === 'source' && def.sources?.length) {
-      const list = def.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>, ${s.org} ${s.year}`).join('; ');
-      return `<span class="kind">${def.sources.length > 1 ? 'Källor' : 'Källa'}:</span> ${list}.${span}${def.note ? ` ${def.note}` : ''}`;
+      return `${sourceList(def.sources)}${span}${def.note ? ` ${def.note}` : ''}`;
     }
     if (def.kind === 'assumption') return `<span class="kind">Antagande i metoden.</span> ${def.why ?? ''}`;
     return `<span class="kind">Exempelvärde.</span> Här ska en källa in innan verktyget publiceras.${def.why ? ` ${def.why}` : ''}`;
@@ -1148,12 +1147,21 @@ function renderTables() {
 }
 
 // Every product type the tool knows. The same whatever is on screen, the empty
-// page included, so it is drawn once.
+// page included, so it is drawn once (categoriesHtml in table.js).
+const catTable = $('cat-table');
 function renderCategories() {
-  $('cat-table').innerHTML = `<thead><tr><th>Kategori</th><th>Typiskt värde</th><th>Källornas spann</th><th>Typ</th><th>Per besök</th><th>Ett lån eller en uthyrning ersätter</th></tr></thead><tbody>${
-    CATEGORIES.map((c) => `<tr><td>${c.plural}</td><td class="num">${num(c.lca.value)} kg</td><td class="num">${num(c.lca.low)}–${num(c.lca.high)} kg</td><td><span class="kindtag"><span class="mark mark--${c.lca.kind}"></span>${kindName(c.lca.kind)}</span></td><td class="num">${num(c.itemsPerTrip.value)}</td><td class="num">${c.loansPerPurchase.value === 1 ? 'ett helt nyköp' : `1/${num(c.loansPerPurchase.value)} av ett nyköp`}</td></tr>`).join('')
-  }</tbody>`;
+  catTable.innerHTML = categoriesHtml(CATEGORIES);
 }
+
+// Opening a row only shows what is already drawn, so nothing is redrawn.
+catTable.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-toggle-cat]');
+  if (!t) return;
+  const show = t.getAttribute('aria-expanded') !== 'true';
+  t.setAttribute('aria-expanded', String(show));
+  t.closest('tr').classList.toggle('is-open', show);
+  $(`cat-detail-${t.dataset.toggleCat}`).hidden = !show;
+});
 
 function kindName(kind) {
   return { source: 'Källa', assumption: 'Antagande', user: 'Ditt värde', example: 'Exempelvärde' }[kind];
