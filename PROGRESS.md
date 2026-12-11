@@ -1,5 +1,10 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (hur byter man sina värden?)
+- Henric förstod inte meningen under rubriken ("Alla tal i uträkningen går att öppna, se källan till och byta mot era egna") och frågade hur man byter sina värden. Meningen beskrev en funktion utan att visa var den fanns, och inget syntes vara klickbart.
+- Demi: meningen säger nu "Klicka på ett tal i uträkningen nedan för att se var det kommer ifrån och skriva in ert eget värde", med länk till Så räknade vi (visas bara när en produkt är inlagd). Under rubriken Så räknade vi står samma sak kort. Varje tal som går att ändra har samma lilla pil som valen i meningen överst, och pilen vänds när talet är öppet. Rutan med källa och fält öppnas direkt under raden med talet (i steg 3 hamnade den förut sex rader och två förklaringar längre ner), och sidan rullar så att hela rutan syns utan att talet försvinner upptill, även med mobiltangentbordet uppe.
+- Persona-test (miljöstrateg på dator och mobil, granskare): alla tre hittade och bytte tal utan hjälp. Fyndet: ett decimalkomma i en webbläsare på engelska försvann tyst, så "0,2" blev 2. Nu blir komma punkt när man skriver eller klistrar in. Provat i Chromium och Firefox, engelska och svenska.
+
 ## 2026-12-11 (lånats ut mot lånats ut på plats)
 - Henric undrade vad skillnaden är mellan sätten "lånats ut" och "lånats ut på plats"; namnet förklarar inte sig självt.
 - Demi: noten under meningen börjar nu med vad det valda sättet betyder, i mörkare text och samma storlek: lånats ut = tas med hem, som skidor från Fritidsbanken, hämtning och återlämning räknas; på plats = används där de lånas, som skridskor vid isbanan, inga extra resor. Varje not pekar på det andra sättet. Etiketterna står kvar (längre etiketter spräckte rubrikraden på mobilen), id:n och metoden orörda, gamla länkar som förut.

@@ -1523,17 +1523,20 @@ for (const box of [$('steps'), $('sorts-table')]) {
   // A Swedish decimal comma, typed or pasted, becomes a dot. A number field in a
   // browser set to English drops the comma without a word, so "0,2" became 2
   // and the result moved as if that was meant (persona test 2026-12-11). Every
-  // browser's number field takes a dot.
-  box.addEventListener('keydown', (e) => {
-    if (e.key !== ',' || e.ctrlKey || e.metaKey || e.altKey || !e.target.matches('.editor input[type="number"]')) return;
-    e.preventDefault();
-    document.execCommand('insertText', false, '.');
+  // browser's number field takes a dot. beforeinput, not keydown, because a
+  // phone keyboard sends no usable key. The dot goes in first, and the comma is
+  // stopped only if it did: where execCommand does nothing, the comma stays as
+  // before rather than vanishing.
+  const isEditorNumber = (t) => t.matches?.('.editor input[type="number"]');
+  box.addEventListener('beforeinput', (e) => {
+    if (e.inputType !== 'insertText' || e.data !== ',' || !isEditorNumber(e.target)) return;
+    if (document.execCommand('insertText', false, '.')) e.preventDefault();
   });
   box.addEventListener('paste', (e) => {
-    const text = e.clipboardData?.getData('text') ?? '';
-    if (!text.includes(',') || !e.target.matches('.editor input[type="number"]')) return;
-    e.preventDefault();
-    document.execCommand('insertText', false, text.trim().replace(/\s/g, '').replace(',', '.'));
+    const text = (e.clipboardData?.getData('text') ?? '').replace(/\s/g, '');
+    // "1,234.5" or "1.234,5" could mean either; left as it is.
+    if (!text.includes(',') || /[.,].*[.,]/.test(text) || !isEditorNumber(e.target)) return;
+    if (document.execCommand('insertText', false, text.replace(',', '.'))) e.preventDefault();
   });
 
   box.addEventListener('input', (e) => {
