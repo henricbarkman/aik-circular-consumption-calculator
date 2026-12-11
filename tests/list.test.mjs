@@ -120,7 +120,7 @@ test('a count that would pass the limit is shown, not silently capped', () => {
 test('one comma inside a name does not make the whole file comma-separated', () => {
   const res = parseList('Tröjor, barn 100\nSkor 200\nBord 50\n');
   assert.deepEqual(res.rows, [
-    { category: 'klader', count: 100 },
+    { category: 'barnklader', count: 100 },   // children's clothes since 2026-12-11
     { category: 'skor', count: 200 },
     { category: 'bord', count: 50 },
   ]);
@@ -211,4 +211,35 @@ test('short endings of the new types do not swallow other things', () => {
   assert.deepEqual(typesOf('armatur'), ['lampor']);
   assert.deepEqual(typesOf('tablet'), ['surfplattor']);
   assert.deepEqual(typesOf('vinkelslip'), ['borr']);
+});
+
+// Henric 2026-12-11: children's clothes and toys as their own types.
+test('children\'s clothes are found, and adult clothes stay adult', () => {
+  for (const w of ['barnkläder', 'Barnkläder', 'barnplagg', 'barntröjor', 'Barnjacka', 'babykläder', 'bebisbyxor', 'småbarnskläder', 'sparkdräkt', 'babybody', 'Kläder barn', 'Tröjor, barn', 'Jackor (barn)', 'Kläder - barn', 'Barnens kläder', 'Kläder barnavd', 'Juniorjackor', 'Kläder,barn']) {
+    assert.deepEqual(typesOf(w), ['barnklader'], w);
+  }
+  for (const w of ['kläder', 'Tröjor', 'Damkläder', 'herrjackor', 'Vuxenkläder', 'T-shirts', 'Halsdukar', 'Jeans', 'Barnvagn', 'Barnstol', 'Barnböcker', 'Barnskor']) {
+    assert.notDeepEqual(typesOf(w), ['barnklader'], w);
+  }
+  assert.deepEqual(typesOf('Barnskor'), ['skor']);
+  assert.deepEqual(typesOf('Barnböcker'), ['bocker']);
+  assert.deepEqual(typesOf('Damkläder'), ['klader']);
+  // Both in one line: reported, not guessed.
+  for (const w of ['Kläder dam/barn', 'Barn- och vuxenkläder', 'Barnkläder & damkläder', 'Vuxen- och barnkläder', 'Barnkläder dam', 'Barnkläder herr']) {
+    assert.deepEqual(typesOf(w).sort(), ['barnklader', 'klader'], w);
+  }
+  const res = parseList('Sort;Antal\nBarnkläder;40\nKläder;100\nKläder dam/barn;7\n');
+  assert.deepEqual(res.rows, [{ category: 'barnklader', count: 40 }, { category: 'klader', count: 100 }]);
+  assert.equal(byName(res)['Kläder dam/barn'].reason, 'ambiguous');
+});
+
+test('toys match as whole words where the word is short', () => {
+  for (const w of ['leksaker', 'Leksak', 'badleksaker', 'gosedjur', 'nallar', 'docka', 'dockor', 'pussel', 'brädspel', 'klossar', 'byggklossar', 'Lego', 'leksaksbilar', 'tågbana']) {
+    assert.deepEqual(typesOf(w), ['leksaker'], w);
+  }
+  for (const w of ['bromsklossar', 'hundleksak', 'kattleksaker', 'hamndocka', 'legosoldat', 'datorspel', 'spel']) {
+    assert.deepEqual(typesOf(w), [], w);
+  }
+  assert.deepEqual(typesOf('Leksaker barn'), ['leksaker']);
+  assert.deepEqual(typesOf('Dockkläder'), ['leksaker']);   // doll clothes are a toy, not a garment
 });

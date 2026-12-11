@@ -65,14 +65,30 @@ Impact CO2 (ADEME and Arcep, 2025) 83.93 kg, default use 3 years (L = 3). Base C
 
 | Type | What exists | Why not now |
 |---|---|---|
-| Toys | Røde Kors DK 2025: 7.8 kg per toy, average 1,452 g (p. 14, 22) | One crude source; the average toy is heavy. Common in second hand and toy libraries. |
-| Children's clothes | Røde Kors DK 2025: 2.8 kg per garment, 215 g | Henric decided on 2026-10-01 against a separate children's category for lack of data. This is data, so it is his call. |
 | Beds | Base Carbone: frame 115, foam mattress 284, spring mattress 232, slatted base 44.2 | Clean source, but second hand mattresses are rare; needs a decision on frame only or frame plus mattress. |
 | Speakers and stereos | Base Carbone: Bluetooth speaker 8.98, soundbar 40.2, stereo 123 | Hi-fi and radios are about 10 % of repair-café items; the span is very wide for one type. |
 | Lawnmowers | Base Carbone 2019: electric 70.1, petrol 209, robot 110 | Lent by tool libraries; a different size class from small power tools. |
 | Games consoles | Base Carbone: home 73.7, handheld 30.8 | Rare in the services (0.4 % of repairs). |
 | Tents, sleeping bags, helmets, life jackets, prams, rugs, mirrors | Only commercial estimates or single manufacturers (Arbor, Decathlon, Bugaboo), ski helmet 1.2 kg (BC 20629, 2016) | No generic source. |
 | Wardrobes and storage furniture | Base Carbone BC 26963, 907 kg | The stage split is out of pattern; the value needs its report checked. |
+
+## 8. Children's clothes (`barnklader`) and toys (`leksaker`), built later the same day
+
+Henric said yes to both on 2026-12-11 ("Ja, låt det bli en egen sort" for children's clothes).
+
+| Item | kg CO2e per new item | Boundary | Source |
+|---|---|---|---|
+| Children's garment (Børnetøj), 41 samples in 21 subcategories, 215 g on average | 2.8 | materials (ecoinvent), a flat 0.003 kg CO2e per gram for production, 1,000 km by truck to the shop | Røde Kors DK 2025, p. 14 (EF table) and p. 22 (weights) |
+| Adult garments in the same sample (Dametøj 389 g, Herretøj 397 g) | 5.9 and 7.5 | same | same |
+| T-shirt / pair of jeans | 5.2 / 23.2 | production to distribution | Base Carbone BC 27044 (cotton T-shirt) and BC 27043 (cotton jeans), ADEME 2018 (research-factors-2026-09-30.md) |
+| Toy (Legetøj), 16 samples in 6 subcategories, 1,452 g on average | 7.8 | materials plus production and transport to the shop | Røde Kors DK 2025, p. 14 and p. 22 |
+| Soft toy, 42 g, handmade in Sri Lanka, air freight to Örebro | 0.63 (14.98 per kg) | cradle to gate plus transport | Henriksen 2024, SLU project work (15 credits), table 3 |
+| Soft toy, 50 g, large-scale production in China (sold by H&M) | 1.06 (21.12 per kg) | same | same |
+| Toy, powered, 0.93 kg | 10.4 | footprint of a new item | Restart Project, migration `2021_08_13_000439`, category 44 ("Toy"; described as "Any mains or battery powered toy" in `2022_02_04_132146_category_descriptions.php`); the 2018 value was 15 at 1.27 kg |
+
+Children's clothes: typical 2.8. Span **derived**: 215 / 393 (the mean of 389 and 397) = 0.547; 5.2 × 0.547 = 2.8 and 23.2 × 0.547 = 12.7. Røde Kors puts the same production figure on every gram, so its values follow weight, and the scaling assumes the same holds for ADEME's garments. No LCA of a children's garment was found: ADEME's Base Carbone has none (searched "enfant", "bébé"), and a search summary says Carter's ran a preliminary LCA of a bodysuit five-pack without publishing the numbers (its page did not load, so unconfirmed). L stays 8 as an assumption; no source measures how often a children's garment is worn before it is outgrown.
+
+Toys: typical 7.8, span 0.6 to 10.4. No toy value in Base Carbone (searched "jouet"; only a spending-based factor for "autres produits manufacturés"). The Røde Kors toy is heavy on average (1.45 kg), so small toys sit well below it. Henriksen is a student project, used only for the low end and named as such. L = 10 and 2.5 items per visit are assumptions.
 
 ## Review
 

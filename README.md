@@ -50,12 +50,19 @@ All factors and their sources: [app/factors.js](app/factors.js) and [docs/resear
 
 Decisions on how the tool calculates, kept so they can be reviewed or presented later. Newest first.
 
+- **2026-12-11, children's clothes as their own type, and toys** (Henric: "Ja, låt det bli en egen sort"). Reverses "no separate children's category" of 2026-10-01 for clothes; the advice to lower L for children's sports gear stands. Research: [docs/research-categories-2026-12-11.md](docs/research-categories-2026-12-11.md), section 8.
+  - Why: the 2026-10-01 decision was for lack of data. Røde Kors Danmark 2025 has a value per children's garment, 2.8 kg (41 sampled garments, 215 g on average), so children's clothes no longer have to borrow the adult 9 kg.
+  - Children's clothes (`barnklader`, group Kläder och skor): typical 2.8 kg. The span 2.8 to 12.7 kg is **derived**: ADEME's T-shirt (5.2) and jeans (23.2) scaled by the weight of a children's garment against an adult one in the same sample (215 g against 389 to 397 g, about 55 %). Repair share (82 %), repair material (0.1 kg), items per visit (2.5) and the operations figure (Myrorna, per garment sorted) follow adult clothes. L stays 8, as an assumption: no source measures how often a children's garment is worn before it is outgrown, and the page says to lower L when it is outgrown quickly.
+  - Toys (`leksaker`, group Fritid och sport): typical 7.8 kg (Røde Kors, 16 samples, 1.45 kg on average), span 0.6 to 10.4: a 42 g soft toy (Henriksen 2024, an SLU student project, 0.63 kg) to a powered toy (Restart Project, 10.4 kg). L = 10 and 2.5 items per visit are assumptions; repair as for other things (50 %).
+  - The list reader: "barnkläder", "barnplagg" and any garment word with the prefix barn, baby, bebis or junior are children's clothes, as is a garment line with a separate word such as barn, barnens, baby or junior ("Tröjor, barn"). A line naming both children and adults ("Kläder dam/barn", "Barnkläder dam") is reported as both, not guessed. Doll clothes are toys. Short toy words (docka, klossar, Lego, Duplo) match only as whole words; bromsklossar and pet toys are not toys.
+  - Rejected: one clothes type for all ages (overstates a children's garment about threefold).
+
 - **2026-12-11, small power tools, smaller furnishings, lamps, vacuum cleaners and tablets** (Henric asked for the first two; the method is unchanged). Research: [docs/research-categories-2026-12-11.md](docs/research-categories-2026-12-11.md).
   - Cordless drills became small power tools. The id stays `borr`, so old links open the new type, and the typical value is still the drill's 23.5 kg; the span is now ADEME's drill to jigsaw, 23.5 to 31.7 kg, instead of the drill's own ±50 %.
   - Smaller furnishings (`inredning`: decor, glass and porcelain, home textiles) from Røde Kors Danmark 2025: 3.5 kg typical, 2.2 to 6.9. Rugs, mirrors and pictures are left out, for lack of a value.
   - Lamps (`lampor`) are their own type because they sit about four times higher (Restart Project 15 kg, a study's two LED table lamps 16 and 129 kg).
   - Vacuum cleaners and tablets: ADEME values, and ADEME's years of use give L (8 and 3).
-  - Proposed, not built: toys and children's clothes (Røde Kors has values; children's clothes reopens the 2026-10-01 decision), beds, speakers, lawnmowers, games consoles.
+  - Proposed, not built: toys and children's clothes (Røde Kors has values; children's clothes reopens the 2026-10-01 decision; both built later the same day), beds, speakers, lawnmowers, games consoles.
   - List words match short endings ("glas", "skål", "kopp") only as whole words, so "plexiglas" or "toalettskål" are reported as unknown, never counted.
 
 - **2026-12-10, the net per product type** (Demi; the method itself is unchanged).

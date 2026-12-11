@@ -201,11 +201,12 @@ test('rows without their own share or repair use the shared share and add nothin
 
 test('repair defaults: 82 % for clothes, 50 % for the rest, every category has a repair value', () => {
   for (const c of CATEGORIES) {
-    assert.equal(c.repairShare.value, c.id === 'klader' ? 82 : 50, c.id);
+    assert.equal(c.repairShare.value, c.clothes ? 82 : 50, c.id);
     assert.ok(c.repairKg.value > 0, c.id);
     if (c.repairKg.low != null) assert.ok(c.repairKg.low <= c.repairKg.value && c.repairKg.value <= c.repairKg.high, c.id);
   }
   assert.equal(METHODS.repair.tripsPerCirculation.value, 4);
+  assert.deepEqual(CATEGORIES.filter((c) => c.clothes).map((c) => c.id), ['klader', 'barnklader']);
 });
 
 test('loans: every category says how many loans make one purchase, inside its span', () => {

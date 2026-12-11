@@ -30,10 +30,24 @@ const WORDS = {
   bocker: ['bok', 'böcker', 'pocket', 'pocketar'],
   kok: ['köksapparat', 'köksapparater', 'småapparat', 'småapparater', 'hushållsapparat', 'hushållsapparater', 'köksmaskin', 'köksmaskiner', 'mixer', 'mixrar', 'brödrost', 'brödrostar', 'vattenkokare', 'kaffebryggare', 'kaffemaskin', 'kaffemaskiner', 'elvisp', 'elvispar', 'våffeljärn', 'matberedare', 'juicepress'],
   dammsugare: ['dammsugare', 'dammsugarna', 'handdammsugare'],
+  barnklader: ['barnplagg', 'barnskläder', 'babyplagg', 'bebisplagg', 'babybody', 'babybodys', 'barnbody', 'barnbodys', 'sparkdräkt', 'sparkdräkter'],
+  leksaker: ['leksak', 'leksaker', 'dockkläder', 'nallekläder', 'gosedjur', 'mjukisdjur', 'kramdjur', 'nalle', 'nallar', 'nallebjörn', 'nallebjörnar', 'teddybjörn', 'teddybjörnar', '=docka', '=dockor', 'babydocka', 'babydockor', 'dockhus', 'dockvagn', 'dockvagnar', 'pussel', 'brädspel', 'sällskapsspel', '=klossar', 'byggkloss', 'byggklossar', '=lego', '=duplo', 'leksaksbil', 'leksaksbilar', 'bilbana', 'bilbanor', 'tågbana', 'tågbanor', 'leksakståg', 'actionfigur', 'actionfigurer', 'gunghäst', 'gunghästar', 'skallra', 'skallror'],
 };
 
+// A garment word with a child's prefix is children's clothes: "barntröja",
+// "babyjacka". The longer word wins over the clothes word it ends with.
+for (const prefix of ['barn', 'baby', 'bebis', 'junior']) {
+  for (const raw of WORDS.klader) WORDS.barnklader.push(prefix + raw.replace(/^=/, ''));
+}
+
+// "Kläder barn" or "Tröjor, barn": a separate word that makes clothes children's.
+// With an adult word in the same line ("Kläder dam/barn") the line is both, and
+// is reported as such instead of guessed.
+const CHILD = new Set(['barn', 'barns', 'barnens', 'barnets', 'barnavd', 'barnavdelning', 'barnavdelningen', 'baby', 'bebis', 'babys', 'junior']);
+const ADULT = new Set(['vuxen', 'vuxna', 'vuxenkläder', 'dam', 'damer', 'herr', 'herrar', 'damkläder', 'herrkläder']);
+
 // Real words that end like a product type but are something else.
-const NOT = new Set(['motorcykel', 'motorcyklar', 'elsparkcykel', 'elsparkcyklar', 'sparkcykel', 'sparkcyklar', 'motionscykel', 'motionscyklar', 'disko', 'snömobil', 'snömobiler', 'lastpall', 'lastpallar', 'rullskridsko', 'rullskridskor', 'glödlampa', 'glödlampor', 'ledlampa', 'ledlampor', 'lågenergilampa', 'lågenergilampor', 'ficklampa', 'ficklampor', 'pannlampa', 'pannlampor', 'cykellampa', 'cykellampor', 'robotdammsugare']);
+const NOT = new Set(['motorcykel', 'motorcyklar', 'elsparkcykel', 'elsparkcyklar', 'sparkcykel', 'sparkcyklar', 'motionscykel', 'motionscyklar', 'disko', 'snömobil', 'snömobiler', 'lastpall', 'lastpallar', 'rullskridsko', 'rullskridskor', 'glödlampa', 'glödlampor', 'ledlampa', 'ledlampor', 'lågenergilampa', 'lågenergilampor', 'ficklampa', 'ficklampor', 'pannlampa', 'pannlampor', 'cykellampa', 'cykellampor', 'robotdammsugare', 'bromskloss', 'bromsklossar', 'hundleksak', 'hundleksaker', 'kattleksak', 'kattleksaker']);
 
 // A line that adds up the others. Shown as such, so it is never mistaken for a
 // product type the tool lacks.
@@ -65,7 +79,14 @@ function typeOfWord(word) {
 export function typesOf(name) {
   // "El cykel" written as two words is still an e-bike, not a bike.
   const joined = name.replace(/(^|[\s/&+])el\s+(cykel|cyklar)/gi, '$1el$2');
-  return [...new Set(joined.split(/[\s/&+]+/).map(typeOfWord).filter(Boolean))];
+  let types = joined.split(/[\s/&+,()]+/).map(typeOfWord).filter(Boolean);
+  const plain = joined.split(/[\s/&+,.:;()-]+/).map(norm);
+  if (types.includes('klader') && plain.some((w) => CHILD.has(w))) {
+    types = types.map((t) => (t === 'klader' ? 'barnklader' : t));
+  }
+  // "Barnkläder dam" or "Vuxen- och barnkläder" names both: report, never guess.
+  if (types.includes('barnklader') && plain.some((w) => ADULT.has(w))) types.push('klader');
+  return [...new Set(types)];
 }
 
 /** A count as people write it: "1200", "1 200", "1.200", "300 st". Null if it is not one. */
