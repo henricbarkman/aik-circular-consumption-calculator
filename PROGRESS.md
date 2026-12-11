@@ -5,6 +5,7 @@
 - Raden om ändringen, när resultatet rör sig: "Med det här värdet blir utsläppen 116 kg högre, och resultatet ändras med under 1 %. Det syns inte i det stora resultatet, som är avrundat till 22 ton. Resorna är 925 kg, 4,1 % av det som undveks. Stapeln visar hur stora delarna är." Mäts mot samma uträkning med bara det här talet som när rutan öppnades, så en bockruta som slås på under tiden skylls inte på talet. Delen (resor, drift, lagning) nämns för tal som hör till den; procenten bara så länge resultatet håller sitt tecken. Ingen tröskel för "liten ändring": raden står varje gång resultatet rör sig, i källtextens storlek och färg. Skärmläsare får raden via en dold levande region.
 - Provat i Chromium och Firefox, dator och mobil: Klar ligger 14 px under fältet och ovanför den klistrade resultatlisten i alla fem testade rutor.
 - Granskat: code-reviewer (mätning mot fel utgångsläge, skärmläsarraden, tomt felmeddelande som lämnade ett mellanrum, ordval efter Återställ, flyttalsjämförelse). Alla lagade.
+- Mergat (PR #9), publicerat (v=334d978a70), provat live i Chromium och Firefox, dator och mobil.
 - → Nästa: inget i den här tråden. Kvar sedan förut: sängar, högtalare, gräsklippare, spelkonsoler; licens, engelska.
 
 ## 2026-12-11 (hur byter man sina värden?)
