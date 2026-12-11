@@ -526,7 +526,7 @@ details.why p { margin-top: 0.5rem; }
 .chip:hover::after, .chip:focus-visible::after, .chip[aria-expanded='true']::after { opacity: 1; }
 .chip[aria-expanded='true']::after { transform: rotate(180deg); }
 .chip:hover { border-color: var(--ink); }
-.chip:focus-visible { border-color: var(--ink); outline-offset: 2px; border-radius: 6px; }
+.chip:focus-visible { border-color: var(--ink); outline-offset: 2px; }
 .chip[aria-expanded='true'] { border-color: var(--ink); background: #fff; }
 
 .editor {

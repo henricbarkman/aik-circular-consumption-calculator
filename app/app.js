@@ -1461,16 +1461,29 @@ $('btn-csv').addEventListener('click', () => {
 
 // Scrolls just enough that the opened editor shows to its end (the source and
 // Klar, not only the field), above the result bar that sticks to the bottom on
-// a phone, but never so far that the chip's own line leaves the top.
+// a phone, but never so far that the chip's own line leaves the top. On a phone
+// the keyboard opens after the field gets focus and shrinks only the visual
+// viewport, so the space is measured there and measured again when it changes.
 function showEditor(chipEl, ed) {
   if (!chipEl || !ed) return;
-  const gap = 16;
-  const bar = sticky.classList.contains('is-on') ? sticky.getBoundingClientRect().height : 0;
-  const top = chipEl.getBoundingClientRect().top - gap;
-  const over = ed.getBoundingClientRect().bottom - (innerHeight - bar - gap);
-  const by = top < 0 ? top : Math.min(Math.max(over, 0), top);
-  if (by === 0) return;
-  scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const place = () => {
+    if (!chipEl.isConnected || !ed.isConnected || ed.hidden) return;
+    const gap = 16;
+    const vv = window.visualViewport;
+    const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    const bar = sticky.classList.contains('is-on') ? sticky.getBoundingClientRect().height : 0;
+    const top = chipEl.getBoundingClientRect().top - gap;
+    const over = ed.getBoundingClientRect().bottom - (bottom - bar - gap);
+    const by = top < 0 ? top : Math.min(Math.max(over, 0), top);
+    if (Math.abs(by) < 1) return;
+    scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  place();
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const again = () => place();
+  vv.addEventListener('resize', again);
+  setTimeout(() => vv.removeEventListener('resize', again), 1000);
 }
 
 // The chips and editors work the same in the steps and in the table.
