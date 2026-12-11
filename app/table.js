@@ -1,5 +1,8 @@
 // The table per product type: its order, and the spreadsheet it downloads as.
 // Pure, so the tests run it as is; app.js draws the table and builds the cells.
+// Also the table of all categories, with where each number comes from.
+
+import { num } from './calc.js?v=dev';
 
 /**
  * A number as a Swedish spreadsheet reads it: a decimal comma, no grouping, a
@@ -61,4 +64,47 @@ export function orderRows(rows, by, dir) {
     return c * dir || a.i - b.i;
   });
   return indexed.map((x) => x.r);
+}
+
+// "Källor: <a>title</a>, org year; ..." with the links, as the steps and tables show it.
+export function sourceList(sources) {
+  const list = sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>, ${s.org} ${s.year}`).join('; ');
+  return `<span class="kind">${sources.length > 1 ? 'Källor' : 'Källa'}:</span> ${list}.`;
+}
+
+const loanShare = (v) => (v === 1 ? 'ett helt nyköp' : `1/${num(v)} av ett nyköp`);
+
+// One number's provenance: the sources and how they were read, or the
+// reasoning behind an assumption, said as one.
+function catPart(title, def) {
+  const what = def.kind === 'source' && def.sources?.length
+    ? `${def.typical ? `${def.typical} ` : ''}${def.note ?? ''} ${sourceList(def.sources)}`
+    : `<span class="kind">Antagande i metoden, ingen källa mäter det.</span> ${def.why ?? ''}`;
+  return `<p class="cat-part"><b>${title}</b> ${what}</p>`;
+}
+
+function catDetail(c) {
+  const l = c.lca;
+  const emission = l.kind === 'source' && l.sources?.length
+    ? `<p class="cat-part"><b>Typiskt värde, ${num(l.value)} kg.</b> ${l.typical ?? ''}</p>
+       <p class="cat-part"><b>Källornas spann, ${num(l.low)}–${num(l.high)} kg.</b> ${l.note ?? ''} ${sourceList(l.sources)}</p>`
+    : catPart(`Typiskt värde, ${num(l.value)} kg.`, l);
+  return `<div class="cat-prov">${emission}
+    ${catPart(`Per besök, ${num(c.itemsPerTrip.value)}.`, c.itemsPerTrip)}
+    ${catPart(`Ett lån eller en uthyrning ersätter ${loanShare(c.loansPerPurchase.value)}.`, c.loansPerPurchase)}
+  </div>`;
+}
+
+/**
+ * The table of every category. Each row opens, like a number in the steps, to
+ * where its numbers come from; an assumption says so in words.
+ * @param {Array<object>} categories  CATEGORIES from factors.js
+ */
+export function categoriesHtml(categories) {
+  return `<thead><tr><th scope="col">Kategori</th><th scope="col">Typiskt värde</th><th scope="col">Källornas spann</th><th scope="col">Per besök</th><th scope="col">Ett lån eller en uthyrning ersätter</th></tr></thead><tbody>${
+    categories.map((c) => `<tr class="sort-row cat-row">
+      <th scope="row"><button type="button" class="sort-toggle" data-toggle-cat="${c.id}" aria-expanded="false" aria-controls="cat-detail-${c.id}"><span class="sort-caret" aria-hidden="true"></span>${c.plural}</button></th>
+      <td class="num">${num(c.lca.value)} kg</td><td class="num">${num(c.lca.low)}–${num(c.lca.high)} kg</td><td class="num">${num(c.itemsPerTrip.value)}</td><td class="num">${loanShare(c.loansPerPurchase.value)}</td>
+    </tr><tr class="sort-detail cat-detail" id="cat-detail-${c.id}" hidden><td colspan="5">${catDetail(c)}</td></tr>`).join('')
+  }</tbody>`;
 }

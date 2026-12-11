@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { csvText, decimal, orderRows } from '../app/table.js';
+import { csvText, decimal, orderRows, categoriesHtml } from '../app/table.js';
 import { figureTone, comparisons, PERSON_YEAR_KG, EARTH_KM } from '../app/state.js';
 import { parseList } from '../app/list.js';
 import { CATEGORIES } from '../app/factors.js';
@@ -66,4 +66,27 @@ test('comparisons switch unit where the number gets silly', () => {
   // The sign is the caption's job.
   assert.deepEqual(comparisons(-750, 0.17), comparisons(750, 0.17));
   assert.equal(comparisons(0, 0.17), null);
+});
+
+// The detail row of one category, as drawn.
+const detailOf = (html, id) => html.split(`id="cat-detail-${id}"`)[1].split('</tr>')[0];
+
+test('all categories: no Typ column, every row opens to its own sources', () => {
+  const html = categoriesHtml(CATEGORIES);
+  assert.ok(!html.includes('>Typ</th>'), 'the Typ column is gone');
+  const controls = [...html.matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1]);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(controls.length, CATEGORIES.length);
+  assert.equal(new Set(ids).size, ids.length, 'no id repeats');
+  for (const id of controls) assert.ok(ids.includes(id), `${id} has a detail row`);
+  for (const c of CATEGORIES) {
+    const detail = detailOf(html, c.id);
+    for (const s of c.lca.sources ?? []) assert.ok(detail.includes(s.url), `${c.id}: ${s.title} is linked`);
+    const assumed = [c.lca, c.itemsPerTrip, c.loansPerPurchase].some((d) => d.kind === 'assumption');
+    assert.equal(detail.includes('Antagande i metoden'), assumed, `${c.id}: an assumption is named as one`);
+  }
+});
+
+test('all categories: a typical value at the middle of the span says it is a method choice', () => {
+  assert.match(detailOf(categoriesHtml(CATEGORIES), 'skor'), /Mitten är ett val i metoden/);
 });

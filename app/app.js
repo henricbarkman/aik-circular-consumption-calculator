@@ -4,7 +4,7 @@ import { CATEGORIES, GROUPS, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
 import { counted as countedOf, listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons, grouped } from './state.js?v=dev';
-import { csvText, decimal, orderRows } from './table.js?v=dev';
+import { csvText, decimal, orderRows, sourceList, categoriesHtml } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -634,12 +634,6 @@ function redraw(container, html) {
   try { if (caret != null) typing.setSelectionRange(caret, caret); } catch { /* number inputs have no selection API */ }
 }
 
-// "Källor: <a>title</a>, org year; ..." with the links, as the steps and tables show it.
-function sourceList(sources) {
-  const list = sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>, ${s.org} ${s.year}`).join('; ');
-  return `<span class="kind">${sources.length > 1 ? 'Källor' : 'Källa'}:</span> ${list}.`;
-}
-
 function provenanceText(f) {
   const def = f.def;
   const { d } = spec(f.key);
@@ -1153,39 +1147,10 @@ function renderTables() {
 }
 
 // Every product type the tool knows. The same whatever is on screen, the empty
-// page included, so it is drawn once. Each row opens to show where its numbers
-// come from, like a number in the steps; an assumption says so in words.
+// page included, so it is drawn once (categoriesHtml in table.js).
 const catTable = $('cat-table');
-const loanShare = (v) => (v === 1 ? 'ett helt nyköp' : `1/${num(v)} av ett nyköp`);
-
-// One number's provenance: the sources and how they were read, or the
-// reasoning behind an assumption.
-function catPart(title, def, text = def.note) {
-  const what = def.kind === 'source' && def.sources?.length
-    ? `${def.typical ? `${def.typical} ` : ''}${text ?? ''} ${sourceList(def.sources)}`
-    : `<span class="kind">Antagande i metoden, ingen källa mäter det.</span> ${def.why ?? ''}`;
-  return `<p class="cat-part"><b>${title}</b> ${what}</p>`;
-}
-
-function catDetail(c) {
-  const l = c.lca;
-  const emission = l.kind === 'source' && l.sources?.length
-    ? `<p class="cat-part"><b>Typiskt värde, ${num(l.value)} kg.</b> ${l.typical ?? ''}</p>
-       <p class="cat-part"><b>Källornas spann, ${num(l.low)}–${num(l.high)} kg.</b> ${l.note ?? ''} ${sourceList(l.sources)}</p>`
-    : catPart(`Typiskt värde, ${num(l.value)} kg.`, l);
-  return `<div class="cat-prov">${emission}
-    ${catPart(`Per besök, ${num(c.itemsPerTrip.value)}.`, c.itemsPerTrip)}
-    ${catPart(`Ett lån eller en uthyrning ersätter ${loanShare(c.loansPerPurchase.value)}.`, c.loansPerPurchase)}
-  </div>`;
-}
-
 function renderCategories() {
-  catTable.innerHTML = `<thead><tr><th scope="col">Kategori</th><th scope="col">Typiskt värde</th><th scope="col">Källornas spann</th><th scope="col">Per besök</th><th scope="col">Ett lån eller en uthyrning ersätter</th></tr></thead><tbody>${
-    CATEGORIES.map((c) => `<tr class="sort-row cat-row">
-      <th scope="row"><button type="button" class="sort-toggle" data-toggle-cat="${c.id}" aria-expanded="false" aria-controls="cat-detail-${c.id}"><span class="sort-caret" aria-hidden="true"></span>${c.plural}</button></th>
-      <td class="num">${num(c.lca.value)} kg</td><td class="num">${num(c.lca.low)}–${num(c.lca.high)} kg</td><td class="num">${num(c.itemsPerTrip.value)}</td><td class="num">${loanShare(c.loansPerPurchase.value)}</td>
-    </tr><tr class="sort-detail cat-detail" id="cat-detail-${c.id}" hidden><td colspan="5">${catDetail(c)}</td></tr>`).join('')
-  }</tbody>`;
+  catTable.innerHTML = categoriesHtml(CATEGORIES);
 }
 
 // Opening a row only shows what is already drawn, so nothing is redrawn.
