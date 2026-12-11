@@ -1520,6 +1520,22 @@ for (const box of [$('steps'), $('sorts-table')]) {
     if (e.target.closest('[data-close]')) closeEditor();
   });
 
+  // A Swedish decimal comma, typed or pasted, becomes a dot. A number field in a
+  // browser set to English drops the comma without a word, so "0,2" became 2
+  // and the result moved as if that was meant (persona test 2026-12-11). Every
+  // browser's number field takes a dot.
+  box.addEventListener('keydown', (e) => {
+    if (e.key !== ',' || e.ctrlKey || e.metaKey || e.altKey || !e.target.matches('.editor input[type="number"]')) return;
+    e.preventDefault();
+    document.execCommand('insertText', false, '.');
+  });
+  box.addEventListener('paste', (e) => {
+    const text = e.clipboardData?.getData('text') ?? '';
+    if (!text.includes(',') || !e.target.matches('.editor input[type="number"]')) return;
+    e.preventDefault();
+    document.execCommand('insertText', false, text.trim().replace(/\s/g, '').replace(',', '.'));
+  });
+
   box.addEventListener('input', (e) => {
     const ed = e.target.closest('[data-editor]');
     if (!ed) return;
