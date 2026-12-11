@@ -4,6 +4,9 @@
 - Henric förstod inte meningen under rubriken ("Alla tal i uträkningen går att öppna, se källan till och byta mot era egna") och frågade hur man byter sina värden. Meningen beskrev en funktion utan att visa var den fanns, och inget syntes vara klickbart.
 - Demi: meningen säger nu "Klicka på ett tal i uträkningen nedan för att se var det kommer ifrån och skriva in ert eget värde", med länk till Så räknade vi (visas bara när en produkt är inlagd). Under rubriken Så räknade vi står samma sak kort. Varje tal som går att ändra har samma lilla pil som valen i meningen överst, och pilen vänds när talet är öppet. Rutan med källa och fält öppnas direkt under raden med talet (i steg 3 hamnade den förut sex rader och två förklaringar längre ner), och sidan rullar så att hela rutan syns utan att talet försvinner upptill, även med mobiltangentbordet uppe.
 - Persona-test (miljöstrateg på dator och mobil, granskare): alla tre hittade och bytte tal utan hjälp. Fyndet: ett decimalkomma i en webbläsare på engelska försvann tyst, så "0,2" blev 2. Nu blir komma punkt när man skriver eller klistrar in. Provat i Chromium och Firefox, engelska och svenska.
+- Granskat: code-reviewer två rundor (rutan kunde hamna under mobiltangentbordet; kommat kunde försvinna där execCommand inte fungerar; mobiltangentbord skickar ingen keydown; inklistrat "1,234.5" tömde fältet). Alla lagade.
+- Mergat (PR #8), publicerat (v=2251b0bd27), röktestat live i Chromium och Firefox, dator och mobil.
+- → Nästa: inget i den här tråden. Kvar från persona-testet, inte gjort: Klar hamnar under en lång källtext på mobil (fältet fungerar ändå direkt); att egna resdata knappt rör resultatet förklaras inte. Kvar sedan förut: sängar, högtalare, gräsklippare, spelkonsoler; licens, engelska.
 
 ## 2026-12-11 (lånats ut mot lånats ut på plats)
 - Henric undrade vad skillnaden är mellan sätten "lånats ut" och "lånats ut på plats"; namnet förklarar inte sig självt.
