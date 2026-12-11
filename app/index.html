@@ -47,6 +47,9 @@
     if (new URLSearchParams(location.search).get('inbaddad') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+    // How the result panel is laid out while Henric chooses (panel=a|b|c on the
+    // preview). Set before the page is drawn; app.js keeps it in the address bar.
+    document.documentElement.classList.add('panel-' + ({ b: 'b', c: 'c' }[new URLSearchParams(location.search).get('panel')] || 'a'));
   </script>
 </head>
 <body>
@@ -86,12 +89,16 @@
             <p class="result-figure only-calc" id="out-figure"></p>
             <p class="result-caption only-calc" id="out-caption">koldioxidekvivalenter som inte släpptes ut.</p>
           </div>
-          <div class="fig-extra" id="out-extra" hidden></div>
-          <p class="result-help only-calc">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
+          <div class="fig-span only-calc" id="out-span"></div>
         </div>
-        <div class="only-calc">
-          <p class="result-note" id="out-note"></p>
+        <div class="result-more only-calc">
+          <div class="fig-cmp" id="out-cmp"></div>
           <p class="negative-note" id="out-negative" hidden></p>
+          <div class="fine">
+            <p class="result-note" id="out-note"></p>
+            <p class="result-help">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
+            <p class="cmp-src" id="out-src"></p>
+          </div>
           <div class="result-actions">
             <button class="btn" type="button" id="btn-copy">Kopiera uträkningen</button>
             <button class="btn" type="button" id="btn-link">Kopiera länk till uträkningen</button>

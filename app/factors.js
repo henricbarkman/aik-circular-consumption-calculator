@@ -163,9 +163,14 @@ const perVisit = (value, why) => ({ value, kind: 'assumption', why });
 // the result so the uncertainty stays visible without making the headline a range.
 // Categories without a citable per-item figure (children's clothes, toys, tents,
 // bookshelves, prams) are left out rather than guessed.
+//
+// `group` is the heading the type stands under in the lists that choose a type.
+// The lists show the groups in GROUPS order; a group not named there comes
+// last, so a new type needs only its own group line, never a change to the page.
+export const GROUPS = ['Kläder och skor', 'Möbler och inredning', 'Elektronik', 'Hem och verktyg', 'Fritid och sport', 'Böcker'];
 export const CATEGORIES = [
   {
-    id: 'klader', plural: 'kläder', singular: 'ett nytt klädesplagg',
+    id: 'klader', group: 'Kläder och skor', plural: 'kläder', singular: 'ett nytt klädesplagg',
     lca: {
       value: 9, low: 5.2, high: 23.2, kind: 'source',
       sources: [
@@ -192,7 +197,7 @@ export const CATEGORIES = [
     spread: 'En t-shirt och ett par jeans hamnar långt ifrån varandra, och en kappa ännu längre. Material och vikt avgör mest.',
   },
   {
-    id: 'skor', plural: 'par skor', singular: 'ett nytt par skor',
+    id: 'skor', group: 'Kläder och skor', plural: 'par skor', singular: 'ett nytt par skor',
     lca: { low: 13.4, high: 18.7, kind: 'source', sources: [BC_2018], note: 'Tillverkning fram till butik. Läderskor 13,4, textilskor 17,3 och sportskor 18,7 kg.' },
     itemsPerTrip: perVisit(1, 'Skor köps oftast ett par i taget.'),
     loansPerPurchase: {
@@ -204,7 +209,7 @@ export const CATEGORIES = [
     spread: 'Läderskor ligger lägst och sportskor högst.',
   },
   {
-    id: 'stolar', plural: 'stolar', singular: 'en ny stol',
+    id: 'stolar', group: 'Möbler och inredning', plural: 'stolar', singular: 'en ny stol',
     lca: { value: 24.8, typical: 'ADEME:s värde för en trästol med klädsel, mitt i spannet.', low: 18.6, high: 34.4, kind: 'source', sources: [BC_2018], note: 'Tillverkning fram till butik. Trästol 18,6, trä med klädsel 24,8 och plaststol 34,4 kg.' },
     itemsPerTrip: perVisit(2, 'Stolar hämtas ofta två eller fler åt gången.'),
     loansPerPurchase: {
@@ -217,7 +222,7 @@ export const CATEGORIES = [
     spread: 'En enkel trästol ligger lägst, en plaststol högst.',
   },
   {
-    id: 'soffor', plural: 'soffor', singular: 'en ny soffa',
+    id: 'soffor', group: 'Möbler och inredning', plural: 'soffor', singular: 'en ny soffa',
     lca: { low: 179, high: 198, kind: 'source', sources: [BC_2018], note: 'Tillverkning fram till butik. Textilklädd 179, läder 182 och bäddsoffa 198 kg.' },
     itemsPerTrip: perVisit(1, 'En soffa är alltid en egen resa.'),
     loansPerPurchase: {
@@ -230,7 +235,7 @@ export const CATEGORIES = [
     spread: 'Stomme, stoppning och klädsel står för det mesta. En bäddsoffa ligger högst.',
   },
   {
-    id: 'bord', plural: 'bord', singular: 'ett nytt bord',
+    id: 'bord', group: 'Möbler och inredning', plural: 'bord', singular: 'ett nytt bord',
     lca: {
       value: 60.1, low: 60.1, high: 80.2, kind: 'source',
       typical: 'Ett representativt bord enligt ADEME.',
@@ -248,7 +253,7 @@ export const CATEGORIES = [
     spread: 'Ett massivt träbord ligger högre än ett genomsnittligt.',
   },
   {
-    id: 'mobiler', plural: 'mobiltelefoner', singular: 'en ny mobiltelefon',
+    id: 'mobiler', group: 'Elektronik', plural: 'mobiltelefoner', singular: 'en ny mobiltelefon',
     lca: {
       value: 55, typical: 'IVL:s värde för en ny smarttelefon (s. 21), en svensk källa mitt i spannet.',
       low: 32.7, high: 79.3, kind: 'source', sources: [IVL_IT, FAIRPHONE, IMPACT_DIGITAL],
@@ -266,7 +271,7 @@ export const CATEGORIES = [
     spread: 'Nästan allt kommer från tillverkningen av chip och skärm. Större och nyare modeller ligger högre.',
   },
   {
-    id: 'datorer', plural: 'bärbara datorer', singular: 'en ny bärbar dator',
+    id: 'datorer', group: 'Elektronik', plural: 'bärbara datorer', singular: 'en ny bärbar dator',
     lca: {
       value: 182, typical: 'ADEME:s och Arcep:s genomsnitt för en bärbar dator från 2025.',
       low: 89, high: 280, kind: 'source',
@@ -288,7 +293,7 @@ export const CATEGORIES = [
     spread: 'Skärmstorlek, minne och grafikkort styr. Tillverkningen står för det mesta.',
   },
   {
-    id: 'tv', plural: 'tv-apparater', singular: 'en ny tv',
+    id: 'tv', group: 'Elektronik', plural: 'tv-apparater', singular: 'en ny tv',
     lca: {
       value: 328, typical: 'ADEME:s och Arcep:s genomsnitt för en tv från 2025.',
       low: 328, high: 500, kind: 'source', sources: [IMPACT_DIGITAL, BC_2018],
@@ -305,7 +310,7 @@ export const CATEGORIES = [
     spread: 'Skärmstorleken avgör nästan allt.',
   },
   {
-    id: 'borr', plural: 'borrskruvdragare', singular: 'en ny sladdlös borrskruvdragare',
+    id: 'borr', group: 'Hem och verktyg', plural: 'borrskruvdragare', singular: 'en ny sladdlös borrskruvdragare',
     lca: { value: 23.5, typical: 'ADEME:s värde för en sladdlös borrskruvdragare.', low: 11.8, high: 35.3, kind: 'source', sources: [BC_2019], note: 'Tillverkning fram till butik. ADEME anger 23,5 kg med en osäkerhet på 50 procent. Spannet här är 23,5 kg plus och minus 50 procent. Bara en källa finns.' },
     itemsPerTrip: perVisit(1, 'Ett verktyg per lån är det vanliga.'),
     loansPerPurchase: {
@@ -319,7 +324,7 @@ export const CATEGORIES = [
     spread: 'Råvarorna står för ungefär två tredjedelar, 15 av 23,5 kg.',
   },
   {
-    id: 'skidor', plural: 'par skidor', singular: 'ett nytt par skidor',
+    id: 'skidor', group: 'Fritid och sport', plural: 'par skidor', singular: 'ett nytt par skidor',
     lca: {
       value: 29, typical: 'RISE värde för ett par slalomskidor för vuxna, från utvärderingen av Fritidsbanken.',
       low: 15, high: 29, kind: 'source',
@@ -339,7 +344,7 @@ export const CATEGORIES = [
   {
     // Henric 2026-10-01: skates were his example of a loan used on the spot. No
     // source measures a whole skate, so the value is a lower bound and says so.
-    id: 'skridskor', plural: 'par skridskor', singular: 'ett nytt par skridskor',
+    id: 'skridskor', group: 'Fritid och sport', plural: 'par skridskor', singular: 'ett nytt par skridskor',
     lca: {
       value: 11.8, low: 11.8, high: 20, kind: 'source',
       typical: 'Bara materialen i ett par hockeyskridskor för vuxna, storlek 43/44. Det är en undre gräns.',
@@ -356,7 +361,7 @@ export const CATEGORIES = [
     spread: 'Bara en källa finns, och den räknar bara materialen.',
   },
   {
-    id: 'cyklar', plural: 'cyklar', singular: 'en ny cykel',
+    id: 'cyklar', group: 'Fritid och sport', plural: 'cyklar', singular: 'en ny cykel',
     lca: {
       low: 96, high: 150, kind: 'source',
       sources: [ECF, PRIVETT],
@@ -373,7 +378,7 @@ export const CATEGORIES = [
     spread: 'Bara två källor finns, och de räknar olika. Ramens material och vikt avgör mest.',
   },
   {
-    id: 'elcyklar', plural: 'elcyklar', singular: 'en ny elcykel',
+    id: 'elcyklar', group: 'Fritid och sport', plural: 'elcyklar', singular: 'en ny elcykel',
     lca: {
       low: 134, high: 261, kind: 'source',
       sources: [ECF, BC_2019],
@@ -391,7 +396,7 @@ export const CATEGORIES = [
     spread: 'Batteriet och motorn gör skillnaden mot en vanlig cykel.',
   },
   {
-    id: 'bocker', plural: 'böcker', singular: 'en ny bok',
+    id: 'bocker', group: 'Böcker', plural: 'böcker', singular: 'en ny bok',
     // Henric 2026-09-30: the Swedish figure.
     lca: {
       value: 0.56, low: 0.56, high: 1.32, kind: 'source',
@@ -411,7 +416,7 @@ export const CATEGORIES = [
     spread: 'Papperet och frakten avgör mest. En bok från ett utländskt förlag fraktas längre.',
   },
   {
-    id: 'kok', plural: 'små köksapparater', singular: 'en ny liten köksapparat',
+    id: 'kok', group: 'Hem och verktyg', plural: 'små köksapparater', singular: 'en ny liten köksapparat',
     lca: {
       value: 36.6, typical: 'Medianen av sex apparater: mitt emellan en kaffebryggare på 31,9 och en matberedare på 41,3 kg.',
       low: 9.9, high: 98, kind: 'source', sources: [BC_2018, BC_2019],

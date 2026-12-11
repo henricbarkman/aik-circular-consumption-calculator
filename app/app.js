@@ -1,9 +1,9 @@
 // ?v=dev: stamped at deploy, see the note in index.html. Only this file imports
 // the modules, so each still loads once.
-import { CATEGORIES, METHODS, SHARED } from './factors.js?v=dev';
+import { CATEGORIES, GROUPS, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
-import { counted as countedOf, listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons } from './state.js?v=dev';
+import { counted as countedOf, listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons, grouped } from './state.js?v=dev';
 import { csvText, decimal, orderRows } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
@@ -241,13 +241,19 @@ const fitPanel = () => resultPanel.style.setProperty('--stick', `${Math.min(24, 
 new ResizeObserver(fitPanel).observe(resultPanel);
 addEventListener('resize', fitPanel);
 
-function linkForState({ embed = false } = {}) {
+// The panel layout being tried on the preview (panel=a|b|c, set on <html> by the
+// inline script). Like the embed flag it stays in the address bar only, never in
+// a copied link.
+const panelWay = ['a', 'b', 'c'].find((w) => w === new URLSearchParams(location.search).get('panel')) ?? null;
+
+function linkForState({ embed = false, bar = false } = {}) {
   const q = new URLSearchParams();
   // Before anything is counted, a chosen type still follows the link, as vad=.
   if (!isEmpty()) q.set('rader', counted().map((r) => `${r.category}.${r.count}`).join(','));
   else if (state.rows[0]?.category) q.set('vad', state.rows[0].category);
   q.set('hur', state.method);
   if (embed) q.set('inbaddad', '1');
+  if (bar && panelWay) q.set('panel', panelWay);
   if (!state.transportOn) q.set('resor_med', '0');
   if (!state.opsOn) q.set('drift_med', '0');
   for (const [key, v] of Object.entries(state.overrides)) {
@@ -286,8 +292,13 @@ function optionsFor(rowIndex) {
   const taken = new Set(state.rows.filter((_, i) => i !== rowIndex).map((r) => r.category));
   // The blank row asks for a type; the prompt cannot be chosen back once one is.
   const blank = state.rows[rowIndex].category == null ? '<option value="" selected disabled>välj sort</option>' : '';
-  return blank + CATEGORIES.filter((c) => !taken.has(c.id))
-    .map((c) => `<option value="${c.id}"${c.id === state.rows[rowIndex].category ? ' selected' : ''}>${c.plural}</option>`).join('');
+  return blank + groupedOptions(CATEGORIES.filter((c) => !taken.has(c.id)), state.rows[rowIndex].category);
+}
+
+// The types to choose from, under their headings (GROUPS in factors.js).
+function groupedOptions(cats, chosen) {
+  return grouped(cats, GROUPS).map((g) => `<optgroup label="${esc(g.label)}">${g.cats
+    .map((c) => `<option value="${c.id}"${c.id === chosen ? ' selected' : ''}>${c.plural}</option>`).join('')}</optgroup>`).join('');
 }
 const allTaken = () => state.rows.length >= CATEGORIES.length;
 // "+ fler" once the first product type is counted: before that the one blank
@@ -663,7 +674,7 @@ function render() {
   $('method-note').hidden = !isLoan();
   $('method-note').textContent = methodNote();
   // The address bar always holds the calculation on screen, without piling up history.
-  history.replaceState(null, '', linkForState({ embed: embedded }));
+  history.replaceState(null, '', linkForState({ embed: embedded, bar: true }));
   if (embedded) $('embed-full').href = linkForState();
 }
 
@@ -677,8 +688,9 @@ function renderEmpty() {
   delete document.querySelector('.stickysum').dataset.tone;
   $('out-figure').innerHTML = '';
   $('out-kicker').hidden = true;
-  $('out-extra').hidden = true;
-  $('out-extra').innerHTML = '';
+  $('out-span').innerHTML = '';
+  $('out-cmp').innerHTML = '';
+  $('out-src').textContent = '';
   $('out-note').innerHTML = '';
   $('out-negative').hidden = true;
   $('sticky-figure').textContent = '';
@@ -714,7 +726,7 @@ function renderResult(res) {
     ? 'koldioxidekvivalenter mer än om ingenting hade cirkulerats.'
     : 'koldioxidekvivalenter som inte släpptes ut.';
 
-  $('out-note').innerHTML = basisSentence(true);
+  $('out-note').innerHTML = basisSentence(true, true);
 
   const neg = $('out-negative');
   neg.hidden = res.net >= 0;
@@ -781,26 +793,32 @@ function daysText(d) {
 }
 
 // Said whenever the sources' span reaches zero: the typical value avoids
-// emissions, but not every source agrees that it does.
+// emissions, but not every source agrees that it does. One sentence in the
+// ruler's caption, next to the span it explains.
 function unsureFlag(span) {
   const lo = Math.min(span.low, span.high);
-  return `<p class="fig-flag">Med källornas lägsta värden blir det ${lo < 0 ? 'mer utsläpp, inte mindre' : 'ingen nytta alls'}.</p>`;
+  return ` <span class="fig-flag">Med de lägsta värdena blir det ${lo < 0 ? 'mer utsläpp, inte mindre' : 'ingen nytta alls'}.</span>`;
 }
 
-// The span as a ruler from zero, with the typical value marked on it.
-function rulerHtml(net, span, tone) {
+// The span as a ruler from zero, with the typical value marked on it. The zero
+// is an axis label under the line, where a reader looks for one; the caption
+// says the span number first, like the comparisons below it.
+function rulerHtml(net, span, tone, flag) {
   const lo = Math.min(span.low, span.high);
   const hi = Math.max(span.low, span.high);
   const min = Math.min(0, lo, net);
   const max = Math.max(0, hi, net);
   const at = (v) => (max === min ? 0 : ((v - min) / (max - min)) * 100);
   const zero = at(0);
+  // The label hangs from the tick, turned inward at either end so it never
+  // pokes out past the panel's edge.
+  const edge = zero < 4 ? ' is-start' : zero > 96 ? ' is-end' : '';
   return `<div class="ruler ruler--${tone}" aria-hidden="true">
-      <span class="ruler-zero" style="left:${zero}%"><i>0</i></span>
+      <span class="ruler-zero${edge}" style="left:${zero}%"><i>0</i></span>
       <span class="ruler-band" style="left:${at(lo)}%;width:${Math.max(at(hi) - at(lo), 0.6)}%"></span>
       <span class="ruler-dot" style="left:${at(net)}%"></span>
     </div>
-    <p class="ruler-say">Källornas spann: <b>${massRange(lo, hi)}</b>. Punkten är det typiska värdet.</p>`;
+    <p class="ruler-say"><b>${massRange(lo, hi)}</b> är källornas spann. Punkten är det typiska värdet.${flag}</p>`;
 }
 
 // The amount as Swedes' years and as driving, with the people's span.
@@ -809,12 +827,15 @@ function compareHtml(net, span, tone) {
   if (!c) return '';
   const lo = Math.min(span.low, span.high);
   const hi = Math.max(span.low, span.high);
+  // Number first, and the number keeps its word: "250 dagar" never breaks apart,
+  // and the words after it line up in the ledger layout.
+  const item = (n, rest) => `<b class="cmp-n">${n}</b> <span class="cmp-w">${rest}</span>`;
   const people = c.people.kind === 'years'
-    ? `<b>${c.people.value >= 10 ? sig2.format(c.people.value) : fixed(1).format(c.people.value)}</b> svenskars klimatavtryck under ett helt år`
-    : c.people.value < 1 ? 'mindre än en dag av en svensks klimatavtryck' : `en svensks klimatavtryck under <b>${daysText(c.people.value).replace(' ', '</b> ')}`;
+    ? item(`${c.people.value >= 10 ? sig2.format(c.people.value) : fixed(1).format(c.people.value)} svenskars`, 'klimatavtryck under ett helt år')
+    : item(c.people.value < 1 ? 'under en dag' : daysText(c.people.value), 'av en svensks klimatavtryck');
   const car = c.car.kind === 'laps'
-    ? `<b>${fixed(c.car.value >= 10 ? 0 : 1).format(c.car.value)}</b> varv runt jorden med bensinbil`
-    : `<b>${sig2.format(c.car.value)}</b> mil med bensinbil`;
+    ? item(`${fixed(c.car.value >= 10 ? 0 : 1).format(c.car.value)} varv`, 'runt jorden med bensinbil')
+    : item(`${sig2.format(c.car.value)} mil`, 'med bensinbil');
   // The people's span, when the whole span is on the same side of zero.
   const sameSide = (lo > 0 && hi > 0) || (lo < 0 && hi < 0);
   const [near, farther] = [Math.abs(lo), Math.abs(hi)].sort((a, b) => a - b);
@@ -829,13 +850,18 @@ function compareHtml(net, span, tone) {
   };
   const [a, ua] = say(near);
   const [b, ub] = say(farther);
-  const range = sameSide && `${a} ${ua}` !== `${b} ${ub}` ? `<span class="cmp-range">Med källornas lägsta och högsta värden: ${ua === ub && a !== 'under 1' ? a : `${a} ${ua}`} till ${b} ${ub}.</span>` : '';
+  const range = sameSide && `${a} ${ua}` !== `${b} ${ub}` ? `<p class="cmp-range">Med källornas lägsta och högsta värden: ${ua === ub && a !== 'under 1' ? a : `${a} ${ua}`} till ${b} ${ub}.</p>` : '';
   return `<p class="cmp-lead">${tone === 'loss' ? 'Lika mycket extra som' : 'Lika mycket som'}</p>
     <ul class="cmp">
-      <li>${people}${range}</li>
+      <li>${people}</li>
       <li><span class="cmp-or">eller</span> ${car}</li>
     </ul>
-    <p class="cmp-src">En svensk orsakar 7,5 ton per år med all konsumtion (Naturvårdsverket, 2024). Bilen räknas med ${num(SHARED.carEf.value)} kg per km, samma som resorna i uträkningen.</p>`;
+    ${range}`;
+}
+
+// Where the comparisons' numbers come from, for the small print.
+function compareSource() {
+  return `En svensk orsakar 7,5 ton per år med all konsumtion (Naturvårdsverket, 2024). Bilen räknas med ${num(SHARED.carEf.value)} kg per km, samma som resorna i uträkningen.`;
 }
 
 function renderFigure(res) {
@@ -855,9 +881,10 @@ function renderFigure(res) {
   // The flag only when the span really reaches zero; an exact zero net with a
   // span above zero is unsure by the kicker alone, since the flag's words would be false.
   const flag = tone === 'unsure' && Math.min(span.low, span.high) <= 0 ? unsureFlag(span) : '';
-  const extra = $('out-extra');
-  extra.hidden = false;
-  extra.innerHTML = flag + rulerHtml(res.net, span, tone) + compareHtml(res.net, span, tone);
+  $('out-span').innerHTML = rulerHtml(res.net, span, tone, flag);
+  const cmp = compareHtml(res.net, span, tone);
+  $('out-cmp').innerHTML = cmp;
+  $('out-src').textContent = cmp ? compareSource() : '';
 }
 
 // Why the net is negative, and what would turn it: the car share when fewer car
@@ -887,30 +914,35 @@ function negativeNote(res) {
 }
 
 // What the net rests on, in words: typical values, the user's own, or a mix,
-// and the span from the sources for the rows that still use them.
-function basisSentence(html) {
+// and the span from the sources for the rows that still use them. In the
+// result panel the span's number already stands under the ruler (spanSaid), so
+// there the sentence says what the span covers instead of saying it again.
+function basisSentence(html, spanSaid = false) {
   const rows = counted();
   if (!rows.length) return 'Skriv hur många i meningen ovan.';
   const own = rows.filter((r) => Object.hasOwn(state.overrides, `lca:${r.category}`));
   const b = (t) => (html ? `<strong>${t}</strong>` : t);
   const span = spanOfResult();
+  const spanLine = (what) => (spanSaid
+    ? ` Spannet räknas med källornas lägsta och högsta värden ${what}.`
+    : ` Med källornas lägsta och högsta värden ${what} blir nettot ${b(massRange(span.low, span.high))}.`);
   const part = `för hur stor del av ett nyköp ${loanWords().ett} ersätter`;
   if (own.length === rows.length) {
     // A loan's share of a purchase and a repair's cost still come from the sources.
     const still = isLoan() ? part : isRepair() ? 'för lagningarna' : '';
-    const rest = still && span.low !== span.high ? ` Med källornas lägsta och högsta värden ${still} blir nettot ${b(massRange(span.low, span.high))}.` : '';
+    const rest = still && span.low !== span.high ? spanLine(still) : '';
     return `Uträkningen bygger på era egna värden för utsläppen från nya produkter.${rest}`;
   }
   const one = rows.length === 1 ? catById[rows[0].category] : null;
   // The span moves only what the sources disagree on: new products, and for a repair the repair itself.
   const what = isRepair() ? 'för nya produkter och lagningar' : isLoan() ? `för nya produkter och ${part}` : 'för nya produkter';
   if (!own.length) {
-    return `Uträkningen utgår från ${one ? `ett typiskt värde för ${one.singular}` : 'ett typiskt värde för varje sorts produkt'}. Med källornas lägsta och högsta värden ${what} blir nettot ${b(massRange(span.low, span.high))}. Vet ni mer om era produkter, ändra värdet ${rows.length > 1 ? 'i tabellen per sort eller ' : ''}i steg 1.`;
+    return `Uträkningen utgår från ${one ? `ett typiskt värde för ${one.singular}` : 'ett typiskt värde för varje sorts produkt'}.${spanLine(what)} Vet ni mer om era produkter, ändra värdet ${rows.length > 1 ? 'i tabellen per sort eller ' : ''}i steg 1.`;
   }
   const list = own.map((r) => catById[r.category].plural);
   const named = list.length > 1 ? `${list.slice(0, -1).join(', ')} och ${list.at(-1)}` : list[0];
   const whatRest = isRepair() ? 'för resten och för lagningarna' : isLoan() ? `för resten och ${part}` : 'för resten';
-  return `Uträkningen använder era egna värden för ${named} och typiska värden för resten. Med källornas lägsta och högsta värden ${whatRest} blir nettot ${b(massRange(span.low, span.high))}.`;
+  return `Uträkningen använder era egna värden för ${named} och typiska värden för resten.${spanLine(whatRest)}`;
 }
 
 function pct(part, whole) {
@@ -1258,7 +1290,7 @@ function renderSorts(res) {
   const left = CATEGORIES.filter((c) => !state.rows.some((r) => r.category === c.id));
   const add = $('sorts-add');
   add.hidden = !left.length;
-  add.innerHTML = `<option value="">+ Lägg till en sort</option>${left.map((c) => `<option value="${c.id}">${c.plural}</option>`).join('')}`;
+  add.innerHTML = `<option value="">+ Lägg till en sort</option>${groupedOptions(left, null)}`;
 }
 
 sortsTable.addEventListener('click', () => {
