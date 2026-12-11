@@ -1,5 +1,12 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (tom start)
+- Henric: "Är det förinlagt så att sidan alltid startar med 1200 kläder inlagt? Ta bort det isf tycker jag." Ja, det var förinlagt (state.rows och `?vad=` utan antal).
+- Demi: sidan utan `rader` startar tom. Meningen har en streckad bricka att fylla i (tomt antal, "välj sort"); resultatpanelen säger "Resultatet visas här", stegen och källtabellen har en rad om att de visas när en produkt är inlagd. Ingen siffra, inga nollor, ingen uppräkning förrän både antal och sort finns; då räknas resultatet upp från noll som förut. "+ fler" syns först när något räknas. Väljs sorten först flyttas markören till antalet. `?vad=` utan antal: sorten förvald, antalet tomt, och sorten följer med i adressen (`vad=`) tills antalet finns. Länkar med `rader` som förut. Alla kategorier-tabellen står kvar i tomt läge.
+- Provat i Chromium: dator, mobil 390 px, inbäddat i en iframe på 420 px (tomt och ifyllt), sort före antal, gamla `vad`+`antal`-länkar, tolv sorter. Inga NaN, inget sidled.
+- Granskat: code-reviewer, inga krascher. Tre fynd lagade: live-regionen för resultatet doldes helt i tomt läge (skärmläsare kunde missa första resultatet), `state.js` och `app.js` hade olika regel för vilka rader som räknas (nu en, `counted` i state.js), och test för tomt läge saknades.
+- → Nästa: inget i den här tråden. Kvar sedan förut: licens, engelska.
+
 ## 2026-12-10 (resultatsiffran 1+2, ut i produktion)
 - Henric valde "Kombinera 1 och 2! Stor siffra + kontextualisering/jämförelse" och sa ja till produktion när han valt.
 - Resultatsiffran är nu stor och tung och räknas upp, med källornas spann som en linjal från noll och jämförelserna (svenskars klimatavtryck per år, 7,5 ton enligt Naturvårdsverket 2024; mil eller varv runt jorden med bensinbil, verktygets egen bilfaktor). Färgreglerna står kvar: mint bara när även källornas lägsta värden ger nytta, lavendel vid mer utsläpp, neutral när spannet når noll. Sätten 0, 3 och 4 och parametern `siffra` är borta ur koden.

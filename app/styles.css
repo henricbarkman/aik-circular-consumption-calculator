@@ -731,3 +731,25 @@ footer.site p + p { margin-top: 0.5rem; }
 .cmp-or { color: #B9C4C8; }
 .cmp-range { display: block; margin-top: 0.2rem; font-size: 0.85rem; color: #B9C4C8; }
 .cmp-src { margin-top: 0.8rem; font-size: 0.78rem; color: #8FA0A6; max-width: 44ch; }
+
+/* ---------- Empty: nothing counted yet ---------- */
+
+/* The page opens with one blank token and no result. What shows a result is
+   left out, with a line in its place saying what comes there, so a zero never
+   reads as a result. app.js sets is-empty on <html>. */
+.only-empty { display: none; }
+.is-empty .only-empty { display: block; }
+.is-empty .only-calc,
+.is-empty .stickysum { display: none !important; }
+
+.result-empty-h {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(1.6rem, 3.2vw, 2.1rem); line-height: 1.15;
+  color: #F2F4F3;
+}
+.result-empty p:not(.result-empty-h) { margin-top: 0.6rem; color: #B9C4C8; max-width: 34ch; }
+.steps .empty-line { margin-top: 1rem; max-width: var(--measure); color: var(--ink-mid); }
+
+/* The blank token: dashed, like the space on a form that is there to fill in. */
+.tok.is-blank { background: transparent; border-style: dashed; border-color: var(--mint-text); }
+.tok.is-blank select.slot { color: var(--ink-mid); }

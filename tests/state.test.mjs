@@ -1,8 +1,28 @@
 // The page's rules for typed values and links, run without a page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listPerVisit, pruneOverrides, methodFromLink, embedFromLink } from '../app/state.js';
+import { counted, listPerVisit, pruneOverrides, methodFromLink, embedFromLink } from '../app/state.js';
 import { METHODS } from '../app/factors.js';
+
+test('a row counts only with both a count and a type: the page opens with neither', () => {
+  // The page opens with one blank row (Henric 2026-12-11), and nothing is counted.
+  assert.deepEqual(counted([{ category: null, count: null }]), []);
+  // A count typed before the type is chosen is not counted yet either.
+  assert.deepEqual(counted([{ category: null, count: 40 }]), []);
+  // A type chosen from vad= without antal waits for its count.
+  assert.deepEqual(counted([{ category: 'stolar', count: null }]), []);
+  assert.deepEqual(counted([{ category: 'stolar', count: 40 }]), [{ category: 'stolar', count: 40 }]);
+});
+
+test('a row without a type never makes a list, nor holds its value', () => {
+  // listPerVisit and pruneOverrides use the same rule as the page: a row with a
+  // count but no type is not a second counted row.
+  const rows = [{ category: 'skidor', count: 100 }, { category: null, count: 50 }];
+  assert.equal(listPerVisit(rows, { itemsPerVisit: 2 }), null);
+  const overrides = { itemsPerVisit: 2 };
+  pruneOverrides(rows, overrides);
+  assert.deepEqual(overrides, {});
+});
 
 test('items per visit for the whole list applies only to two or more counted types', () => {
   const two = [{ category: 'skidor', count: 100 }, { category: 'skridskor', count: 100 }];

@@ -75,15 +75,21 @@
     <aside class="result needs-calc" aria-label="Resultat">
       <div class="result-inner">
         <div class="result-main">
+          <div class="result-empty only-empty">
+            <p class="result-empty-h">Resultatet visas här</p>
+            <p>Skriv hur många och välj sort i meningen, så räknar vi ut vad det betydde för klimatet.</p>
+          </div>
+          <!-- The live region itself is never hidden, only its parts, so the first
+               result after the empty page is announced like any later one. -->
           <div aria-live="polite" aria-atomic="true">
             <p class="fig-kicker" id="out-kicker" hidden></p>
-            <p class="result-figure" id="out-figure"></p>
-            <p class="result-caption" id="out-caption">koldioxidekvivalenter som inte släpptes ut.</p>
+            <p class="result-figure only-calc" id="out-figure"></p>
+            <p class="result-caption only-calc" id="out-caption">koldioxidekvivalenter som inte släpptes ut.</p>
           </div>
           <div class="fig-extra" id="out-extra" hidden></div>
-          <p class="result-help">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
+          <p class="result-help only-calc">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
         </div>
-        <div>
+        <div class="only-calc">
           <p class="result-note" id="out-note"></p>
           <p class="negative-note" id="out-negative" hidden></p>
           <div class="result-actions">
@@ -95,7 +101,7 @@
       </div>
     </aside>
 
-    <section class="flow needs-calc" aria-labelledby="flow-h">
+    <section class="flow needs-calc only-calc" aria-labelledby="flow-h">
       <h2 id="flow-h">Från största möjliga nytta till netto</h2>
       <p class="flow-intro" id="flow-intro"></p>
       <ul class="legend" id="legend"></ul>
@@ -116,13 +122,14 @@
     <section class="steps needs-calc" aria-labelledby="steps-h">
       <div class="steps-head">
         <h2 id="steps-h">Så räknade vi</h2>
-        <ul class="provenance" aria-label="Vad märkena betyder">
+        <ul class="provenance only-calc" aria-label="Vad märkena betyder">
           <li><span class="mark mark--source"></span>Källa</li>
           <li><span class="mark mark--assumption"></span>Antagande i metoden</li>
           <li><span class="mark mark--user"></span>Ditt värde</li>
         </ul>
       </div>
-      <ol class="step-list" id="steps"></ol>
+      <p class="empty-line only-empty">Här visas varje steg i uträkningen, med källan till varje tal, när en produkt är inlagd.</p>
+      <ol class="step-list only-calc" id="steps"></ol>
     </section>
     </div>
 
@@ -134,8 +141,9 @@
 
     <section class="wrap sources needs-calc" aria-labelledby="src-h">
       <h2 id="src-h">Källor och antaganden</h2>
-      <p class="lead">Varje tal i uträkningen ovan, och var det kommer ifrån.</p>
-      <div class="table-scroll"><table id="src-table"></table></div>
+      <p class="lead only-calc">Varje tal i uträkningen ovan, och var det kommer ifrån.</p>
+      <p class="lead only-empty">Talen uträkningen använder, och var de kommer ifrån, visas här när en produkt är inlagd.</p>
+      <div class="table-scroll only-calc"><table id="src-table"></table></div>
       <h2 style="margin-top:3rem" id="cat-h">Alla kategorier</h2>
       <p class="lead">Utsläppen från en ny produkt: värdet uträkningen använder, och spannet källorna anger.</p>
       <div class="table-scroll"><table id="cat-table"></table></div>

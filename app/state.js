@@ -1,7 +1,13 @@
 // The page's rules for typed values and links that need no page, so the tests
 // can run them. app.js holds the state and calls these with it.
 
-const counted = (rows) => rows.filter((r) => r.count != null);
+/**
+ * The rows the calculation counts: a count and a product type. A row added with
+ * "+ fler" has no count yet; the blank row the page opens with has no type yet
+ * (Henric 2026-12-11). Neither is part of the calculation until it has both.
+ * @param {{category: string|null, count: number|null}[]} rows
+ */
+export const counted = (rows) => rows.filter((r) => r.count != null && r.category != null);
 
 /**
  * Items per visit for the whole list, or null when each product type keeps its

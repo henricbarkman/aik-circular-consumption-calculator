@@ -3,7 +3,7 @@
 import { CATEGORIES, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
-import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons } from './state.js?v=dev';
+import { counted as countedOf, listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons } from './state.js?v=dev';
 import { csvText, decimal, orderRows } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
@@ -14,7 +14,9 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 // ---------- State ----------
 
 const state = {
-  rows: [{ category: 'klader', count: 1200 }],
+  // The page opens empty: one blank token in the sentence, no count and no
+  // product type, until someone fills it in or a link does (Henric 2026-12-11).
+  rows: [{ category: null, count: null }],
   method: 'secondhand',
   transportOn: true,
   opsOn: true,
@@ -131,8 +133,11 @@ function parseCount(raw) {
 }
 
 // A row added with "+ fler" has no count until someone types one, and until
-// then it is not part of the calculation.
-const counted = () => state.rows.filter((r) => r.count != null);
+// then it is not part of the calculation. Nor is the blank row the page opens
+// with until it has a product type.
+const counted = () => countedOf(state.rows);
+// Nothing to calculate yet: the result, the steps and the tables show an empty state.
+const isEmpty = () => !counted().length;
 
 // The value a row uses for one of its fields. The span swaps this for the ends
 // of the sources' ranges.
@@ -201,7 +206,8 @@ function readUrl() {
   }
   // Links from the first version carried one product as vad + antal.
   if (!rows.length && Object.hasOwn(catById, q.get('vad') ?? '')) {
-    rows.push({ category: q.get('vad'), count: parseCount(q.get('antal')) ?? 1200 });
+    // Without a count the type is chosen and the count is left to fill in.
+    rows.push({ category: q.get('vad'), count: parseCount(q.get('antal')) });
     if (q.has('per') && !q.has(`per.${q.get('vad')}`)) q.set(`per.${q.get('vad')}`, q.get('per'));
   }
   if (rows.length) state.rows = rows;
@@ -236,7 +242,11 @@ new ResizeObserver(fitPanel).observe(resultPanel);
 addEventListener('resize', fitPanel);
 
 function linkForState({ embed = false } = {}) {
-  const q = new URLSearchParams({ rader: counted().map((r) => `${r.category}.${r.count}`).join(','), hur: state.method });
+  const q = new URLSearchParams();
+  // Before anything is counted, a chosen type still follows the link, as vad=.
+  if (!isEmpty()) q.set('rader', counted().map((r) => `${r.category}.${r.count}`).join(','));
+  else if (state.rows[0]?.category) q.set('vad', state.rows[0].category);
+  q.set('hur', state.method);
   if (embed) q.set('inbaddad', '1');
   if (!state.transportOn) q.set('resor_med', '0');
   if (!state.opsOn) q.set('drift_med', '0');
@@ -274,13 +284,18 @@ const setBaseline = () => { baseline = new Map(counted().map((r) => [r.category,
 
 function optionsFor(rowIndex) {
   const taken = new Set(state.rows.filter((_, i) => i !== rowIndex).map((r) => r.category));
-  return CATEGORIES.filter((c) => !taken.has(c.id))
+  // The blank row asks for a type; the prompt cannot be chosen back once one is.
+  const blank = state.rows[rowIndex].category == null ? '<option value="" selected disabled>välj sort</option>' : '';
+  return blank + CATEGORIES.filter((c) => !taken.has(c.id))
     .map((c) => `<option value="${c.id}"${c.id === state.rows[rowIndex].category ? ' selected' : ''}>${c.plural}</option>`).join('');
 }
 const allTaken = () => state.rows.length >= CATEGORIES.length;
+// "+ fler" once the first product type is counted: before that the one blank
+// token is all there is to fill in.
+const showAdd = () => { addBtn.hidden = allTaken() || isEmpty(); };
 
 const removeBtn = (i, c) => `<button type="button" class="row-remove" data-remove="${i}" aria-label="Ta bort ${c.plural}"${canRemove(i) ? '' : ' hidden'}>×</button>`;
-const countIn = (i, c, cls) => `<input class="${cls}" type="number" inputmode="numeric" min="1" step="1" data-row="${i}" aria-label="Antal ${c.plural}" placeholder="antal" value="${state.rows[i].count ?? ''}">`;
+const countIn = (i, c, cls) => `<input class="${cls}" type="number" inputmode="numeric" min="1" step="1" data-row="${i}" aria-label="${c ? `Antal ${c.plural}` : 'Antal'}" placeholder="antal" value="${state.rows[i].count ?? ''}">`;
 const sortSel = (i, cls) => `<select class="${cls}" data-row="${i}" aria-label="${state.rows.length > 1 ? `Sort ${i + 1} av ${state.rows.length}` : 'Vilken sorts produkt'}">${optionsFor(i)}</select>`;
 
 function fillSentence() {
@@ -290,9 +305,9 @@ function fillSentence() {
   // Each product type a token, smaller than the sentence it sits in.
   sentence.innerHTML = state.rows.map((row, i) => {
     const c = catById[row.category];
-    return `<span class="tok">${countIn(i, c, 'slot tok-n')}<span class="tok-gap"> </span>${sortSel(i, 'slot tok-sort')}${n > 1 ? removeBtn(i, c) : ''}</span>`;
+    return `<span class="tok${c ? '' : ' is-blank'}">${countIn(i, c, 'slot tok-n')}<span class="tok-gap"> </span>${sortSel(i, 'slot tok-sort')}${n > 1 ? removeBtn(i, c) : ''}</span>`;
   }).join('');
-  addBtn.hidden = allTaken();
+  showAdd();
   sizeSlots();
 }
 
@@ -347,10 +362,11 @@ askEl.addEventListener('change', (e) => {
   if (!state.rows[i]) return;
   // Leaving a blank or half-typed count shows the number the calculation uses.
   if (e.target.tagName === 'INPUT') { e.target.value = state.rows[i].count ?? ''; sizeSlots(); return; }
-  if (e.target.tagName !== 'SELECT') return;
+  if (e.target.tagName !== 'SELECT' || !e.target.value) return;
   state.rows[i].category = e.target.value;
   pruneOverrides(); fillSentence(); render();
-  askEl.querySelector(`select[data-row="${i}"]`)?.focus();
+  // A type chosen before its count: the count is what is left to fill in.
+  askEl.querySelector(`${state.rows[i].count == null ? 'input' : 'select'}[data-row="${i}"]`)?.focus();
 });
 askEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-remove]');
@@ -630,19 +646,50 @@ function provenanceText(f) {
 }
 
 function render() {
-  const res = calculate(inputs());
-  renderResult(res);
-  renderBars(res);
-  renderSteps(res);
-  renderSorts(res);
-  renderTables();
+  const empty = isEmpty();
+  document.documentElement.classList.toggle('is-empty', empty);
+  if (empty) renderEmpty();
+  else {
+    const res = calculate(inputs());
+    renderResult(res);
+    renderBars(res);
+    renderSteps(res);
+    renderSorts(res);
+    renderTables();
+    $('sticky-figure').textContent = mass(res.net);
+  }
+  showAdd();
   syncSentence();
-  $('sticky-figure').textContent = mass(res.net);
   $('method-note').hidden = !isLoan();
   $('method-note').textContent = methodNote();
   // The address bar always holds the calculation on screen, without piling up history.
   history.replaceState(null, '', linkForState({ embed: embedded }));
   if (embedded) $('embed-full').href = linkForState();
+}
+
+// Nothing counted yet. The parts that show a result are cleared, not left with
+// a zero that reads like one; the CSS shows a line in their place (is-empty).
+// The figure forgets what it showed, so the first result counts up from zero.
+function renderEmpty() {
+  cancelAnimationFrame(countFrame);
+  shownKg = null;
+  resultPanel.classList.remove('tone-gain', 'tone-loss', 'tone-unsure');
+  delete document.querySelector('.stickysum').dataset.tone;
+  $('out-figure').innerHTML = '';
+  $('out-kicker').hidden = true;
+  $('out-extra').hidden = true;
+  $('out-extra').innerHTML = '';
+  $('out-note').innerHTML = '';
+  $('out-negative').hidden = true;
+  $('sticky-figure').textContent = '';
+  $('flow-intro').textContent = '';
+  $('legend').innerHTML = '';
+  $('bars').innerHTML = '';
+  $('persort').hidden = true;
+  order = [];
+  open = null;
+  $('steps').innerHTML = '';
+  $('src-table').innerHTML = '';
 }
 
 // What to count, under the sentence, for the three loan methods. Loans used on
@@ -1071,7 +1118,11 @@ function renderTables() {
     return `<tr><td>${d.label(c)}</td><td class="num">${d.chip(f.value)}</td><td><span class="kindtag"><span class="mark mark--${f.kind}"></span>${kindName(f.kind)}</span></td><td>${provenanceText(f)}</td></tr>`;
   }).join('');
   $('src-table').innerHTML = `<thead><tr><th>Vad</th><th>Värde</th><th>Typ</th><th>Ursprung</th></tr></thead><tbody>${rows}</tbody>`;
+}
 
+// Every product type the tool knows. The same whatever is on screen, the empty
+// page included, so it is drawn once.
+function renderCategories() {
   $('cat-table').innerHTML = `<thead><tr><th>Kategori</th><th>Typiskt värde</th><th>Källornas spann</th><th>Typ</th><th>Per besök</th><th>Ett lån eller en uthyrning ersätter</th></tr></thead><tbody>${
     CATEGORIES.map((c) => `<tr><td>${c.plural}</td><td class="num">${num(c.lca.value)} kg</td><td class="num">${num(c.lca.low)}–${num(c.lca.high)} kg</td><td><span class="kindtag"><span class="mark mark--${c.lca.kind}"></span>${kindName(c.lca.kind)}</span></td><td class="num">${num(c.itemsPerTrip.value)}</td><td class="num">${c.loansPerPurchase.value === 1 ? 'ett helt nyköp' : `1/${num(c.loansPerPurchase.value)} av ett nyköp`}</td></tr>`).join('')
   }</tbody>`;
@@ -1548,6 +1599,7 @@ try {
   document.documentElement.classList.remove('is-pending', 'is-broken', 'is-healing');
   // Started: a later failure in this tab gets its own three tries.
   try { sessionStorage.removeItem('ccc-heal'); } catch { /* storage blocked, as in some embeds */ }
+  renderCategories();
   render();
 } catch (err) {
   document.documentElement.classList.add('is-pending', 'is-broken');
@@ -1558,5 +1610,5 @@ let resizeTimer;
 addEventListener('resize', () => {
   sizeSlots();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => renderBars(calculate(inputs())), 120);
+  resizeTimer = setTimeout(() => { if (!isEmpty()) renderBars(calculate(inputs())); }, 120);
 });

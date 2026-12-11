@@ -23,7 +23,7 @@ Add `inbaddad=1` to any link and the page fits inside another site: no site head
         allow="clipboard-write" loading="lazy"></iframe>
 ```
 
-`rader` and `hur` set what the calculator opens with (any link copied from the page works, add `inbaddad=1` to it). Give the frame a fixed height and let it scroll: on a wide frame the answer then stays in view beside the steps, as on the full page. `allow="clipboard-write"` lets the copy buttons work inside the frame. Links copied from an embedded page point to the full page. The table per product type shows in an embedded page too; under 40rem it drops the avoided and trips columns.
+`rader` and `hur` set what the calculator opens with (any link copied from the page works, add `inbaddad=1` to it). Without `rader` the calculator opens empty, with one blank product to fill in and no result until it has a count and a type; `vad=<type>` without `antal` opens with the type chosen and the count left blank. Give the frame a fixed height and let it scroll: on a wide frame the answer then stays in view beside the steps, as on the full page. `allow="clipboard-write"` lets the copy buttons work inside the frame. Links copied from an embedded page point to the full page. The table per product type shows in an embedded page too; under 40rem it drops the avoided and trips columns.
 
 ## Method in brief
 
