@@ -41,7 +41,8 @@ const FIELDS = {
 
 function opEfDefault() {
   if (isRepair()) return SHARED.opEfRepair;
-  return counted().every((r) => r.category === 'klader') ? SHARED.opEfPerItem : SHARED.opEfPerItemOther;
+  // Clothes and children's clothes: the Myrorna figure is per garment sorted.
+  return counted().every((r) => CATEGORIES.find((c) => c.id === r.category)?.clothes) ? SHARED.opEfPerItem : SHARED.opEfPerItemOther;
 }
 
 // Books that are lent are lent by a library, and people live close to theirs.

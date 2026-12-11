@@ -47,6 +47,8 @@ const RK_DK_2025 = { title: 'Klimaeffekten af genbrug', org: 'Norion för Røde 
 const NV_TEXTIL = { title: 'Klimatdata för textilier', org: 'Roos och Larsson, Swerea IVF, för Naturvårdsverket', year: 2018, url: 'https://www.naturvardsverket.se/globalassets/amnen/textil/rapport-klimatdata-for-textilier-swerea-2018.pdf' };
 const CASAMAYOR = { title: 'Comparative life cycle assessment of LED lighting products', org: 'Casamayor, Su och Ren, Lighting Research & Technology', year: 2018, url: 'https://eprints.whiterose.ac.uk/id/eprint/163488/7/PubSub9107_Su.pdf' };
 const LEDVANCE = { title: 'Product Environmental Profile LEDV-00082', org: 'Ledvance', year: 2026, url: 'https://ledvance.com/media/resource/original/asset-13395733.pdf' };
+// Added 2026-12-11 with children's clothes and toys.
+const HENRIKSEN = { title: 'Life Cycle Assessment: small scale and large scale manufacturing of textile toys', org: 'Malin Henriksen, projektarbete vid SLU', year: 2024, url: 'https://stud.epsilon.slu.se/19762/1/henriksen-m-20240307.pdf' };
 
 // Share of circulations that replace a new purchase, one per method. Henric
 // 2026-10-01: renting and lending are asked differently and answer differently,
@@ -206,6 +208,31 @@ export const CATEGORIES = [
     repairShare: REPAIR_SHARE_CLOTHES,
     repairKg: { value: 0.1, kind: 'source', sources: [IVL_2025, PRIVETT], note: 'Tråd och knappar väger några gram enligt IVL. En ny dragkedja är 0,35 kg och en lapp 0,08 kg enligt Privett. 0,1 kg är ett avrundat mellanläge.' },
     spread: 'En t-shirt och ett par jeans hamnar långt ifrån varandra, och en kappa ännu längre. Material och vikt avgör mest.',
+    clothes: true,
+  },
+  {
+    // Henric 2026-12-11: "Ja, låt det bli en egen sort", reversing the
+    // 2026-10-01 decision against a children's category. Repair share, loans
+    // and operations follow adult clothes, where no source says otherwise.
+    id: 'barnklader', group: 'Kläder och skor', plural: 'barnkläder', singular: 'ett nytt barnplagg',
+    lca: {
+      value: 2.8, low: 2.8, high: 12.7, kind: 'source', sources: [RK_DK_2025, BC_2018],
+      typical: 'Röda Korsets värde för ett barnplagg, i snitt 215 gram.',
+      note: 'Tillverkning och frakt till butik, uträknat ur stickprov i Röda Korsets butiker i Danmark: 41 barnplagg i 21 underkategorier vägde i snitt 215 gram och gav 2,8 kg per plagg (s. 14 och 22). Tillverkningen räknas där som samma tillägg för varje gram, så värdet följer mest vikten. Ett vuxenplagg i samma stickprov vägde 389 till 397 gram, så ett barnplagg väger ungefär 55 procent av ett vuxenplagg. Spannet är ADEME:s t-shirt (5,2 kg) och jeans (23,2 kg) skalade med den andelen: ungefär 2,8 och 12,7 kg. Det är en uträkning, inte en mätning av barnplagg.',
+    },
+    itemsPerTrip: {
+      value: 2.5, kind: 'source',
+      sources: [MISTRA],
+      note: 'Samma tal som för kläder: studien räknar med två till tre plagg per besök (s. 54). Ingen källa mäter det för barnkläder.',
+    },
+    loansPerPurchase: {
+      value: 8, kind: 'assumption',
+      why: 'Samma tal som för vuxenkläder, där ett lån räknas som en månad och ersätter 1/5 till 1/24 av ett köp (IVL 2025 och Mistra Future Fashion 2019). Ingen källa mäter hur många gånger ett barnplagg används innan barnet växer ur det. Växer barnet ur ett eget plagg efter några månader används det färre gånger, och då ersätter ett lån en större del av ett köp: sänk då talet.',
+    },
+    repairShare: REPAIR_SHARE_CLOTHES,
+    repairKg: { value: 0.1, kind: 'source', sources: [IVL_2025, PRIVETT], note: 'Samma som för kläder. Tråd och knappar väger några gram enligt IVL. En ny dragkedja är 0,35 kg och en lapp 0,08 kg enligt Privett. 0,1 kg är ett avrundat mellanläge.' },
+    spread: 'Spannet går från en t-shirt till ett par jeans i barnstorlek. Vikten avgör mest: lättare plagg som bodys ligger troligen under spannet, en vinteroverall över.',
+    clothes: true,
   },
   {
     id: 'skor', group: 'Kläder och skor', plural: 'par skor', singular: 'ett nytt par skor',
@@ -463,6 +490,24 @@ export const CATEGORIES = [
     repairShare: REPAIR_SHARE_OTHER,
     repairKg: repairSmall('elcyklar', ' Ett nytt batteri ger betydligt mer.'),
     spread: 'Batteriet och motorn gör skillnaden mot en vanlig cykel.',
+  },
+  {
+    // Henric 2026-12-11, with children's clothes. Research:
+    // docs/research-categories-2026-12-11.md, section 8.
+    id: 'leksaker', group: 'Fritid och sport', plural: 'leksaker', singular: 'en ny leksak',
+    lca: {
+      value: 7.8, low: 0.6, high: 10.4, kind: 'source', sources: [RK_DK_2025, HENRIKSEN, RESTART],
+      typical: 'Röda Korsets värde för en leksak, i snitt 1 452 gram.',
+      note: 'Tillverkning och frakt. Röda Korset räknade ut 7,8 kg per leksak, fram till butik, ur 16 stickprov i sina butiker i Danmark, som vägde 1,45 kg i snitt (s. 14 och 22). Lågt: ett gosedjur på 42 gram, sytt för hand i Sri Lanka och flygfraktat till Örebro, 0,63 kg; ett liknande på 50 gram från storskalig tillverkning i Kina gav 1,06 kg (Henriksen 2024, tabell 3, ett projektarbete vid SLU). Högt: reparationskaférörelsens värde för en ny leksak med batteri eller sladd, 0,93 kg tung, 10,4 kg (Restart Project).',
+    },
+    itemsPerTrip: perVisit(2.5, 'Samma tal som för kläder, där en studie räknar med två till tre plagg per besök (Mistra Future Fashion 2019). Ingen källa mäter det för leksaker.'),
+    loansPerPurchase: {
+      value: 10, kind: 'assumption',
+      why: 'Ett lån räknas som några veckor, som på ett leksaksbibliotek. Ingen källa mäter hur länge ett barn leker med en egen leksak. Tio är ett antagande: en leksak som används till och från under ett år eller två. Leker barnet med den bara några veckor ersätter ett lån en större del av ett köp: sänk då talet.',
+    },
+    repairShare: REPAIR_SHARE_OTHER,
+    repairKg: repairSmall('leksaker'),
+    spread: 'Vikten avgör mest. Ett litet gosedjur ligger långt under det typiska värdet, en leksak med batteri eller motor högst.',
   },
   {
     id: 'bocker', group: 'Böcker', plural: 'böcker', singular: 'en ny bok',
