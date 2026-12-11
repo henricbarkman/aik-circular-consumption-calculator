@@ -1,5 +1,12 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (barnkläder och leksaker)
+- Henric: "Ja, låt det bli en egen sort" om barnkläder (ändrar oktoberbeslutet, nytt beslut i README Method decisions), plus leksaker. Ja till produktion.
+- Demi: barnkläder (`barnklader`, Kläder och skor) 2,8 kg, spann 2,8 till 12,7 (uträknat: ADEME:s t-shirt och jeans skalade med barnplaggens vikt, 215 mot ~393 g). Lagningsandel 82 %, lagningsmaterial, plagg per besök och driften (Myrorna) som vuxenkläder, via flaggan `clothes`; L = 8 som antagande. Leksaker (`leksaker`, Fritid och sport) 7,8 kg, spann 0,6 (gosedjur, Henriksen 2024, SLU) till 10,4 (leksak med batteri, Restart). Listinläsningen: barn-/baby-/bebis-/junior-ord och "Tröjor, barn" blir barnkläder, rader med både barn och vuxen ("Barnkläder dam") rapporteras som tvetydiga; korta leksaksord som hela ord, bromsklossar och djurleksaker räknas inte. Underlag: research-categories, avsnitt 8.
+- Granskat: code-reviewer (blandade rader räknades tyst som barnkläder, "Barnens kläder" och "Juniorjackor" som vuxenkläder; lagat med test), fact-verifier (alla tal stämde; källan för Restarts beskrivning och Carter's-meningen rättade).
+- Mergat (PR #5), publicerat (v=e4918203a5), röktestat live och inbäddat i 420 px.
+- → Nästa: inget i den här tråden. Kvar som förslag: sängar, högtalare, gräsklippare, spelkonsoler; licens, engelska.
+
 ## 2026-12-11 (panel A, tätare brickor, nya sorter)
 - Henric valde panel A ("A blir bra!") och sa att radavståndet mellan brickorna var för stort. Samma dag: "Borrskruvdragare - ge den ett bredare begrepp ... Mindre inredning borde vara med också", och fundera på kategorierna i stort.
 - Panelen: B, C och `?panel` är borta, A:s regler gäller utan prefix. Meningen: "Hos oss har", brickorna och "+ fler" ligger i en flexrad (`.sentence-flow`) med 10 px mellan raderna och 9 px mellan brickorna, i stället för rubrikens radhöjd (~55 px). Provat med 1, 3, 12 och 19 sorter, dator, mobil och inbäddat.
