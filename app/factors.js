@@ -570,7 +570,7 @@ export const CATEGORIES = [
 for (const c of CATEGORIES) {
   if (c.lca.value != null) continue;
   c.lca.value = Math.round((c.lca.low + c.lca.high) * 5) / 10;
-  c.lca.typical = 'Mitten av källans spann, för när ni inte vet mer om era produkter.';
+  c.lca.typical = 'Mitten av källans spann, för när ni inte vet mer om era produkter. Mitten är ett val i metoden, inget värde någon källa anger.';
 }
 
 export const SHARED = {

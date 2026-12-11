@@ -634,6 +634,12 @@ function redraw(container, html) {
   try { if (caret != null) typing.setSelectionRange(caret, caret); } catch { /* number inputs have no selection API */ }
 }
 
+// "Källor: <a>title</a>, org year; ..." with the links, as the steps and tables show it.
+function sourceList(sources) {
+  const list = sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>, ${s.org} ${s.year}`).join('; ');
+  return `<span class="kind">${sources.length > 1 ? 'Källor' : 'Källa'}:</span> ${list}.`;
+}
+
 function provenanceText(f) {
   const def = f.def;
   const { d } = spec(f.key);
@@ -641,8 +647,7 @@ function provenanceText(f) {
   const span = def.low != null ? ` ${spread} ${def.typical ?? ''}` : '';
   const base = (() => {
     if (def.kind === 'source' && def.sources?.length) {
-      const list = def.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>, ${s.org} ${s.year}`).join('; ');
-      return `<span class="kind">${def.sources.length > 1 ? 'Källor' : 'Källa'}:</span> ${list}.${span}${def.note ? ` ${def.note}` : ''}`;
+      return `${sourceList(def.sources)}${span}${def.note ? ` ${def.note}` : ''}`;
     }
     if (def.kind === 'assumption') return `<span class="kind">Antagande i metoden.</span> ${def.why ?? ''}`;
     return `<span class="kind">Exempelvärde.</span> Här ska en källa in innan verktyget publiceras.${def.why ? ` ${def.why}` : ''}`;
@@ -1148,12 +1153,50 @@ function renderTables() {
 }
 
 // Every product type the tool knows. The same whatever is on screen, the empty
-// page included, so it is drawn once.
+// page included, so it is drawn once. Each row opens to show where its numbers
+// come from, like a number in the steps; an assumption says so in words.
+const catTable = $('cat-table');
+const loanShare = (v) => (v === 1 ? 'ett helt nyköp' : `1/${num(v)} av ett nyköp`);
+
+// One number's provenance: the sources and how they were read, or the
+// reasoning behind an assumption.
+function catPart(title, def, text = def.note) {
+  const what = def.kind === 'source' && def.sources?.length
+    ? `${def.typical ? `${def.typical} ` : ''}${text ?? ''} ${sourceList(def.sources)}`
+    : `<span class="kind">Antagande i metoden, ingen källa mäter det.</span> ${def.why ?? ''}`;
+  return `<p class="cat-part"><b>${title}</b> ${what}</p>`;
+}
+
+function catDetail(c) {
+  const l = c.lca;
+  const emission = l.kind === 'source' && l.sources?.length
+    ? `<p class="cat-part"><b>Typiskt värde, ${num(l.value)} kg.</b> ${l.typical ?? ''}</p>
+       <p class="cat-part"><b>Källornas spann, ${num(l.low)}–${num(l.high)} kg.</b> ${l.note ?? ''} ${sourceList(l.sources)}</p>`
+    : catPart(`Typiskt värde, ${num(l.value)} kg.`, l);
+  return `<div class="cat-prov">${emission}
+    ${catPart(`Per besök, ${num(c.itemsPerTrip.value)}.`, c.itemsPerTrip)}
+    ${catPart(`Ett lån eller en uthyrning ersätter ${loanShare(c.loansPerPurchase.value)}.`, c.loansPerPurchase)}
+  </div>`;
+}
+
 function renderCategories() {
-  $('cat-table').innerHTML = `<thead><tr><th>Kategori</th><th>Typiskt värde</th><th>Källornas spann</th><th>Typ</th><th>Per besök</th><th>Ett lån eller en uthyrning ersätter</th></tr></thead><tbody>${
-    CATEGORIES.map((c) => `<tr><td>${c.plural}</td><td class="num">${num(c.lca.value)} kg</td><td class="num">${num(c.lca.low)}–${num(c.lca.high)} kg</td><td><span class="kindtag"><span class="mark mark--${c.lca.kind}"></span>${kindName(c.lca.kind)}</span></td><td class="num">${num(c.itemsPerTrip.value)}</td><td class="num">${c.loansPerPurchase.value === 1 ? 'ett helt nyköp' : `1/${num(c.loansPerPurchase.value)} av ett nyköp`}</td></tr>`).join('')
+  catTable.innerHTML = `<thead><tr><th scope="col">Kategori</th><th scope="col">Typiskt värde</th><th scope="col">Källornas spann</th><th scope="col">Per besök</th><th scope="col">Ett lån eller en uthyrning ersätter</th></tr></thead><tbody>${
+    CATEGORIES.map((c) => `<tr class="sort-row cat-row">
+      <th scope="row"><button type="button" class="sort-toggle" data-toggle-cat="${c.id}" aria-expanded="false" aria-controls="cat-detail-${c.id}"><span class="sort-caret" aria-hidden="true"></span>${c.plural}</button></th>
+      <td class="num">${num(c.lca.value)} kg</td><td class="num">${num(c.lca.low)}–${num(c.lca.high)} kg</td><td class="num">${num(c.itemsPerTrip.value)}</td><td class="num">${loanShare(c.loansPerPurchase.value)}</td>
+    </tr><tr class="sort-detail cat-detail" id="cat-detail-${c.id}" hidden><td colspan="5">${catDetail(c)}</td></tr>`).join('')
   }</tbody>`;
 }
+
+// Opening a row only shows what is already drawn, so nothing is redrawn.
+catTable.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-toggle-cat]');
+  if (!t) return;
+  const show = t.getAttribute('aria-expanded') !== 'true';
+  t.setAttribute('aria-expanded', String(show));
+  t.closest('tr').classList.toggle('is-open', show);
+  $(`cat-detail-${t.dataset.toggleCat}`).hidden = !show;
+});
 
 function kindName(kind) {
   return { source: 'Källa', assumption: 'Antagande', user: 'Ditt värde', example: 'Exempelvärde' }[kind];
