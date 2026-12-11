@@ -3,7 +3,7 @@
 import { CATEGORIES, METHODS, SHARED } from './factors.js?v=dev';
 import { calculate, breakEvenCarPct, visitWeightedCarPct, num, mass, massRange } from './calc.js?v=dev';
 import { parseList, decodeList, templateCsv } from './list.js?v=dev';
-import { listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons } from './state.js?v=dev';
+import { counted as countedOf, listPerVisit as listPerVisitOf, pruneOverrides as pruneTyped, methodFromLink, embedFromLink, figureTone, comparisons } from './state.js?v=dev';
 import { csvText, decimal, orderRows } from './table.js?v=dev';
 
 const $ = (id) => document.getElementById(id);
@@ -135,7 +135,7 @@ function parseCount(raw) {
 // A row added with "+ fler" has no count until someone types one, and until
 // then it is not part of the calculation. Nor is the blank row the page opens
 // with until it has a product type.
-const counted = () => state.rows.filter((r) => r.count != null && r.category != null);
+const counted = () => countedOf(state.rows);
 // Nothing to calculate yet: the result, the steps and the tables show an empty state.
 const isEmpty = () => !counted().length;
 

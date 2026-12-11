@@ -79,10 +79,12 @@
             <p class="result-empty-h">Resultatet visas här</p>
             <p>Skriv hur många och välj sort i meningen, så räknar vi ut vad det betydde för klimatet.</p>
           </div>
-          <div class="only-calc" aria-live="polite" aria-atomic="true">
+          <!-- The live region itself is never hidden, only its parts, so the first
+               result after the empty page is announced like any later one. -->
+          <div aria-live="polite" aria-atomic="true">
             <p class="fig-kicker" id="out-kicker" hidden></p>
-            <p class="result-figure" id="out-figure"></p>
-            <p class="result-caption" id="out-caption">koldioxidekvivalenter som inte släpptes ut.</p>
+            <p class="result-figure only-calc" id="out-figure"></p>
+            <p class="result-caption only-calc" id="out-caption">koldioxidekvivalenter som inte släpptes ut.</p>
           </div>
           <div class="fig-extra" id="out-extra" hidden></div>
           <p class="result-help only-calc">Koldioxidekvivalenter är koldioxid och andra klimatgaser, räknade i samma mått.</p>
