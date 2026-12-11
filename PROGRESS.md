@@ -1,5 +1,13 @@
 # PROGRESS — CCC, Circular Consumption Calculator
 
+## 2026-12-11 (lånats ut mot lånats ut på plats)
+- Henric undrade vad skillnaden är mellan sätten "lånats ut" och "lånats ut på plats"; namnet förklarar inte sig självt.
+- Demi: noten under meningen börjar nu med vad det valda sättet betyder, i mörkare text och samma storlek: lånats ut = tas med hem, som skidor från Fritidsbanken, hämtning och återlämning räknas; på plats = används där de lånas, som skridskor vid isbanan, inga extra resor. Varje not pekar på det andra sättet. Etiketterna står kvar (längre etiketter spräckte rubrikraden på mobilen), id:n och metoden orörda, gamla länkar som förut.
+- Provat i Chromium: dator, mobil 390 px, inbäddat 420 px, tomt läge, byte mellan sätt.
+- Granskat: code-reviewer, inga fel; "inga resor" blev "inga extra resor" (resorna går att ändra), och factors.js-kommentaren om Fritidsbankens snabblån förtydligad.
+- Mergat (PR #7), publicerat (v=3495455a6d), röktestat live.
+- → Nästa: inget i den här tråden. Kvar som förslag: sängar, högtalare, gräsklippare, spelkonsoler; licens, engelska.
+
 ## 2026-12-11 (kategoriernas källor, inga tomma rubriker)
 - Henric: "Kategorin Källa, vad innebär den? Det är en grön prick, men inget att trycka på." Och om tomt startläge: "de här två rubrikerna har ju inget innehåll."
 - Demi: kolumnen Typ i Alla kategorier är borta (alla rader var källa). Varje rad går att öppna, som tabellen per sort, och visar typiskt värde och spann med källornas not (sidnummer där noten har dem) och länkar, plus var Per besök och lånets andel kommer ifrån; ett antagande står som "Antagande i metoden". Mittenvärdet säger nu att mitten är ett val i metoden. Så räknade vi och Källor och antaganden är helt dolda, rubrikerna också, tills en produkt är inlagd; Alla kategorier är ett eget avsnitt och står kvar. Tabellen byggs i table.js (`categoriesHtml`) med test.
