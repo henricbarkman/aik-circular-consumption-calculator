@@ -118,7 +118,8 @@ export const METHODS = {
     },
   },
   // Loans used where they are lent: skates at the rink, life jackets at the
-  // beach, Fritidsbanken's snabblån and school loans.
+  // beach, Fritidsbanken's snabblån (used where lent; its ordinary loans are
+  // taken home, so 'borrow') and school loans.
   onsite: {
     id: 'onsite',
     label: 'lånats ut på plats',

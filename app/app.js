@@ -666,7 +666,7 @@ function render() {
   showAdd();
   syncSentence();
   $('method-note').hidden = !isLoan();
-  $('method-note').textContent = methodNote();
+  $('method-note').innerHTML = methodNote();
   // The address bar always holds the calculation on screen, without piling up history.
   history.replaceState(null, '', linkForState({ embed: embedded }));
   if (embedded) $('embed-full').href = linkForState();
@@ -700,10 +700,14 @@ function renderEmpty() {
 
 // What to count, under the sentence, for the three loan methods. Loans used on
 // the spot counted for nothing until 2026-10-01; now they have their own method.
+// The two loan methods differ only in the trips, and the names alone do not say
+// so (Henric 2026-12-11), so each note opens with what its method means and an
+// example, in the darker ink, and names the other one. Static text, no user input.
+const meaning = (text) => `<span class="method-what">${text}</span> `;
 function methodNote() {
   if (state.method === 'rent') return 'Räkna varje uthyrning för sig: en sak som hyrts ut tre gånger är tre uthyrningar.';
-  if (isOnsite()) return 'Räkna varje lån för sig. Inga extra resor räknas: den som lånar är redan på platsen. Ingen har mätt hur ofta ett lån på plats ersätter ett köp. En skridskodag med skolan ersätter troligen fler köp än en prova på-dag. Hade den som annars köpt sällan använt sina egna, som ett barn som åker skridskor en gång om året och växer ur dem efter en eller två gånger, sänk antalet lån per nyköp i steg 2.';
-  return 'Räkna varje lån för sig: en sak som lånats ut tre gånger är tre lån. Används sakerna där de lånas ut, som skridskor på isbanan eller flytvästar på stranden, välj lånats ut på plats.';
+  if (isOnsite()) return `${meaning('På plats betyder att sakerna används där de lånas, som skridskor vid isbanan. Inga extra resor räknas: den som lånar är redan där. Tas sakerna med hem, som skidor från Fritidsbanken, välj lånats ut.')}Räkna varje lån för sig. Ingen har mätt hur ofta ett lån på plats ersätter ett köp. En skridskodag med skolan ersätter troligen fler köp än en prova på-dag. Hade den som annars köpt sällan använt sina egna, som ett barn som åker skridskor en gång om året och växer ur dem efter en eller två gånger, sänk antalet lån per nyköp i steg 2.`;
+  return `${meaning('Lånats ut betyder att sakerna tas med hem, som skidor från Fritidsbanken. Resorna för att hämta och lämna tillbaka räknas. Används sakerna där de lånas, som skridskor vid isbanan, välj lånats ut på plats.')}Räkna varje lån för sig: en sak som lånats ut tre gånger är tre lån.`;
 }
 
 // Words for "the things" in the sentence: the product's own plural when there
